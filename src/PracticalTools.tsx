@@ -9,6 +9,14 @@ export type UsageProfile = 'domestic' | 'business';
 
 const money = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+const selectAllOnFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+  const input = event.currentTarget;
+  input.select();
+  requestAnimationFrame(() => {
+    if (document.activeElement === input) input.select();
+  });
+};
+
 type KitchenGroup = {
   id: string;
   title: string;
@@ -227,6 +235,7 @@ export function KitchenMode({
                 inputMode="numeric"
                 min="0"
                 step="10"
+                onFocus={selectAllOnFocus}
                 placeholder={`Esperado: ${results.total.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} g`}
                 value={actualGrindWeight}
                 onChange={e => setActualGrindWeight(e.target.value)}
@@ -333,7 +342,9 @@ export function SandwichCosts({
               type="number"
               min="0"
               step="0.01"
-              value={values[item.key] ?? 0}
+              placeholder="0"
+              value={values[item.key] ? String(values[item.key]) : '0'}
+              onFocus={selectAllOnFocus}
               onChange={e => {
                 const next = { ...values, [item.key]: Math.max(0, Number(e.target.value) || 0) };
                 setValues(next);
@@ -353,7 +364,9 @@ export function SandwichCosts({
               min="0"
               max="90"
               step="0.5"
-              value={margin}
+              placeholder="0"
+              value={String(margin)}
+              onFocus={selectAllOnFocus}
               onChange={e => {
                 const next = Math.max(0, Math.min(90, Number(e.target.value) || 0));
                 setMargin(next);
@@ -369,7 +382,9 @@ export function SandwichCosts({
               min="0"
               max="50"
               step="0.1"
-              value={cardFee}
+              placeholder="0"
+              value={String(cardFee)}
+              onFocus={selectAllOnFocus}
               onChange={e => {
                 const next = Math.max(0, Math.min(50, Number(e.target.value) || 0));
                 setCardFee(next);
@@ -385,7 +400,9 @@ export function SandwichCosts({
               min="0"
               max="60"
               step="0.1"
-              value={deliveryFee}
+              placeholder="0"
+              value={String(deliveryFee)}
+              onFocus={selectAllOnFocus}
               onChange={e => {
                 const next = Math.max(0, Math.min(60, Number(e.target.value) || 0));
                 setDeliveryFee(next);
@@ -523,7 +540,9 @@ export function ServiceShoppingList({
               type="number"
               min="0"
               step={item.unit === 'g' ? '5' : '1'}
-              value={kit[item.key] ?? item.defaultQty}
+              placeholder="0"
+              value={String(kit[item.key] ?? item.defaultQty)}
+              onFocus={selectAllOnFocus}
               onChange={e => {
                 const next = { ...kit, [item.key]: Math.max(0, Number(e.target.value) || 0) };
                 setKit(next);
