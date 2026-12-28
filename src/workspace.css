@@ -1185,3 +1185,36 @@
   border-color: #4f3e34;
   color: #f5efe9;
 }
+
+/* Evenly distribute the Mais tab across wide desktop screens */
+.wb-more {
+  max-width: none;
+  width: 100%;
+}
+@media (min-width: 860px) {
+  .wb-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  .wb-more > details,
+  .wb-more > .wb-about {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .wb-more > .wb-about {
+    margin-top: 12px;
+  }
+  .wb-more-item {
+    background: var(--wb-surface);
+    border: 1px solid var(--wb-line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    min-height: 84px;
+  }
+  [data-theme="dark"] .wb-more-item {
+    background: #221a15;
+    border-color: #3b2e26;
+  }
+}
