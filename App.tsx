@@ -817,6 +817,9 @@ const App: React.FC = () => {
   const [pickupTime, setPickupTime] = usePersistentText('burger-master-pickup-time');
   const [butcherInstructions, setButcherInstructions] = usePersistentText('burger-master-butcher-instructions');
   const [grillInstructions, setGrillInstructions] = usePersistentText('burger-master-grill-instructions');
+  const [responsible, setResponsible] = usePersistentText('burger-master-responsible');
+  const [shift, setShift] = usePersistentText('burger-master-shift', 'Noite');
+  const [shelfLifeDays, setShelfLifeDays] = usePersistentText('burger-master-shelf-life', '2');
   const [productionOrders, setProductionOrders] = useState(readProductionOrders);
   const [notice, setNotice] = useState('');
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
@@ -968,6 +971,9 @@ const App: React.FC = () => {
       pickupTime,
       butcherInstructions,
       grillInstructions,
+      responsible,
+      shift,
+      shelfLifeDays,
     };
     try {
       setProductionOrders(saveProductionOrder(order));
@@ -986,6 +992,9 @@ const App: React.FC = () => {
       setYieldSettings(order.yieldSettings);
       setButcherInstructions(order.butcherInstructions);
       setGrillInstructions(order.grillInstructions);
+      setResponsible(order.responsible ?? '');
+      setShift(order.shift ?? 'Noite');
+      setShelfLifeDays(order.shelfLifeDays ?? '2');
       setProductionDate('');
       setPickupTime('');
       onDuplicated();
@@ -1228,11 +1237,36 @@ const App: React.FC = () => {
                   <div className="h-6 border-b border-stone-300 border-dashed"></div>
                 )}
               </div>
+              {(() => {
+                const days = Math.max(0, Number.parseInt(shelfLifeDays || '0', 10) || 0);
+                let refExpiry = '';
+                if (productionDate && /^\d{4}-\d{2}-\d{2}$/.test(productionDate)) {
+                  const [y, m, d] = productionDate.split('-').map(Number);
+                  const dt = new Date(y, m - 1, d + days);
+                  refExpiry = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+                }
+                return (
+                  <div className="mt-2 pt-2 border-t border-stone-300 text-[10px] text-stone-700 space-y-0.5">
+                    <div>
+                      <strong>Validade refrigerada ({days}d):</strong>{' '}
+                      {refExpiry || 'definir data de produção'} · <strong>Congelado:</strong> 30 dias
+                    </div>
+                    <div>
+                      <strong>Turno:</strong> {shift || '—'} · <strong>Custo do lote:</strong>{' '}
+                      {costResults.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      {costResults.missing.length > 0 ? ' (parcial)' : ''}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
           <div className="flex flex-col h-full">
             <h3 className="text-[11px] font-black uppercase text-black border-b border-black pb-1 mb-3 tracking-widest">Responsável</h3>
             <div className="flex-1 flex flex-col pt-1">
+              {responsible && (
+                <div className="text-sm font-black text-stone-900 mb-2">{responsible}</div>
+              )}
               <span className="text-[9px] font-bold uppercase text-stone-400 block mb-1">Assinatura do Responsável</span>
               <div className="flex-1 min-h-[4rem] border-b-2 border-stone-300"></div>
             </div>
@@ -1259,6 +1293,9 @@ const App: React.FC = () => {
         pickupTime={pickupTime} setPickupTime={setPickupTime}
         butcherInstructions={butcherInstructions} setButcherInstructions={setButcherInstructions}
         grillInstructions={grillInstructions} setGrillInstructions={setGrillInstructions}
+        responsible={responsible} setResponsible={setResponsible}
+        shift={shift} setShift={setShift}
+        shelfLifeDays={shelfLifeDays} setShelfLifeDays={setShelfLifeDays}
         notice={notice} onNotify={setNotice} onRequestConfirm={setConfirmRequest}
         onInstall={deferredPrompt ? handleInstallClick : undefined}
       />

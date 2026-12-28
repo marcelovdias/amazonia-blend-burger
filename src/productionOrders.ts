@@ -14,6 +14,9 @@ export interface ProductionOrder {
   pickupTime: string;
   butcherInstructions: string;
   grillInstructions: string;
+  responsible?: string;
+  shift?: string;
+  shelfLifeDays?: string;
 }
 
 export const PRODUCTION_ORDER_PREFIX = 'burger-master-production-order:';

@@ -13,7 +13,7 @@ import { YieldSettings } from './productionPlanning';
 import type { ProductionCosts } from './productionCosts';
 import type { ProductionOrder } from './productionOrders';
 import ProductionHistory from './ProductionHistory';
-import { BackupTools, KitchenMode, SandwichCosts, type UsageProfile } from './PracticalTools';
+import { BackupTools, KitchenMode, SandwichCosts, ServiceShoppingList, type UsageProfile } from './PracticalTools';
 import { BlendComparison } from './BlendComparison';
 import type { ConfirmRequest } from './AppModal';
 
@@ -34,6 +34,9 @@ type Props = {
   pickupTime: string; setPickupTime(value: string): void;
   butcherInstructions: string; setButcherInstructions(value: string): void;
   grillInstructions: string; setGrillInstructions(value: string): void;
+  responsible: string; setResponsible(value: string): void;
+  shift: string; setShift(value: string): void;
+  shelfLifeDays: string; setShelfLifeDays(value: string): void;
   notice: string; onNotify(message: string): void;
   onRequestConfirm(request: ConfirmRequest): void;
   onInstall?: () => void;
@@ -175,7 +178,7 @@ export default function CalculatorWorkspace(p: Props) {
   const savedOrder = p.productionOrders.some(order => order.id === p.productionId);
   const share = async () => {
     try {
-      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
+      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nResponsável: ${p.responsible || '—'}\nTurno: ${p.shift || '—'}\nValidade refrigerada: ${p.shelfLifeDays || '2'} dias (congelado: 30 dias)\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
       if (result === 'copied') p.onNotify('Relatório copiado para a área de transferência.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
@@ -318,7 +321,10 @@ export default function CalculatorWorkspace(p: Props) {
             <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
             <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
           ])}
-          <SandwichCosts costs={p.costs} usageProfile={usageProfile} />
+          <SandwichCosts costs={p.costs} usageProfile={usageProfile} units={p.units} />
+          {usageProfile === 'business' && (
+            <ServiceShoppingList results={p.results} recipe={p.recipe} onNotify={p.onNotify} />
+          )}
         </div>
         {summary}
       </div>}
@@ -379,12 +385,27 @@ export default function CalculatorWorkspace(p: Props) {
               {ingredientList}
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
-            <KitchenMode results={p.results} onNotify={p.onNotify} />
+            <KitchenMode
+              results={p.results}
+              recipe={p.recipe}
+              usageProfile={usageProfile}
+              butcherInstructions={p.butcherInstructions}
+              grillInstructions={p.grillInstructions}
+              onNotify={p.onNotify}
+            />
             <section className="wb-section">
               <h2 className="wb-form-title">Detalhes do preparo</h2>
               <div className="wb-controls">
                 <div className="wb-field"><label htmlFor="production-date">Data de produção</label><input id="production-date" type="date" value={p.productionDate} onChange={event => p.setProductionDate(event.target.value)} /></div>
                 <div className="wb-field"><label htmlFor="pickup-date">Data e hora da retirada</label><input id="pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
+                <div className="wb-field"><label htmlFor="order-responsible">Responsável pela produção</label><input id="order-responsible" type="text" placeholder="Ex.: nome do açougueiro ou chef" value={p.responsible} onChange={event => p.setResponsible(event.target.value)} /></div>
+                <div className="wb-field"><label htmlFor="order-shift">Turno</label><select id="order-shift" value={p.shift} onChange={event => p.setShift(event.target.value)}>
+                  <option value="Manhã">Manhã</option>
+                  <option value="Tarde">Tarde</option>
+                  <option value="Noite">Noite</option>
+                  <option value="Integral">Integral</option>
+                </select></div>
+                <div className="wb-field"><label htmlFor="order-shelf-life">Validade refrigerada (dias)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /></div>
               </div>
               <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>
