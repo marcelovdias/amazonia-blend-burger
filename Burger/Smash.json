@@ -1,0 +1,167 @@
+{
+    "Smash": [
+        {
+            "nome": "Ultra Smash",
+            "cortes": {
+                "acém": 50,
+                "fraldinha": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        },
+        {
+            "nome": "Smash Onion",
+            "cortes": {
+                "peito": 40,
+                "acém": 30
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        },
+        {
+            "nome": "Smash Bacon",
+            "cortes": {
+                "acém": 60,
+                "bacon": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Bacon"
+        },
+        {
+            "nome": "Smash Cheddar",
+            "cortes": {
+                "acém": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Cheddar"
+        },
+        {
+            "nome": "Smash Salad",
+            "cortes": {
+                "fraldinha": 40,
+                "peito": 35
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fraldinha"
+        },
+        {
+            "nome": "Smash BBQ",
+            "cortes": {
+                "costela": 40,
+                "acém": 30
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Costela"
+        },
+        {
+            "nome": "Smash Jalapeño",
+            "cortes": {
+                "peito": 40,
+                "fraldinha": 35
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Jalape%C3%B1o"
+        },
+        {
+            "nome": "Smash Trufado",
+            "cortes": {
+                "dianteiro angus": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Angus"
+        },
+        {
+            "nome": "Smash Garlic",
+            "cortes": {
+                "acém": 50,
+                "peito": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Alho"
+        },
+        {
+            "nome": "Smash Crispy",
+            "cortes": {
+                "peito": 40,
+                "costela": 30
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        },
+        {
+            "nome": "Smash Pickle",
+            "cortes": {
+                "fraldinha": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Pickle"
+        },
+        {
+            "nome": "Smash Double",
+            "cortes": {
+                "acém": 50,
+                "peito": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        },
+        {
+            "nome": "Smash Triple",
+            "cortes": {
+                "acém": 50,
+                "peito": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        },
+        {
+            "nome": "Smash Egg",
+            "cortes": {
+                "fraldinha": 50,
+                "peito": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Ovo"
+        },
+        {
+            "nome": "Smash Classic",
+            "cortes": {
+                "acém": 35,
+                "peito": 20,
+                "fraldinha": 20
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamb%C3%BArguer"
+        }
+    ]
+}

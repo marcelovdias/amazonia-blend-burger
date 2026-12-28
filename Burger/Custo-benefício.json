@@ -1,0 +1,112 @@
+{
+    "Custo_Beneficio": [
+        {
+            "nome": "X-Salada Clássico",
+            "cortes": {
+                "acém": 70
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        },
+        {
+            "nome": "X-Salada Econômico",
+            "cortes": {
+                "acém": 50,
+                "retalho": 20
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        },
+        {
+            "nome": "X-Salada Popular",
+            "cortes": {
+                "peito": 40,
+                "acém": 35
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        },
+        {
+            "nome": "X-Salada de Bairro",
+            "cortes": {
+                "acém": 60,
+                "peito": 10
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        },
+        {
+            "nome": "X-Salada Artesanal",
+            "cortes": {
+                "fraldinha": 50,
+                "acém": 30
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fraldinha"
+        },
+        {
+            "nome": "X-Salada Kids",
+            "cortes": {
+                "acém": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        },
+        {
+            "nome": "X-Salada Grill",
+            "cortes": {
+                "peito": 40,
+                "costela": 35
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Costela"
+        },
+        {
+            "nome": "X-Salada Caseiro",
+            "cortes": {
+                "patinho": 70,
+                "bacon": 15
+            },
+            "gordura": {
+                "percentual": 15
+            },
+            "link": "https://pt.wikipedia.org/wiki/Patinho"
+        },
+        {
+            "nome": "X-Salada de Trailer",
+            "cortes": {
+                "acém": 50,
+                "peito": 20
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Costela"
+        },
+        {
+            "nome": "X-Salada de Padaria",
+            "cortes": {
+                "acém": 50,
+                "peito": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Hamburguer"
+        }
+    ]
+}

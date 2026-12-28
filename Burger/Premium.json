@@ -1,0 +1,158 @@
+{
+    "Premium": [
+        {
+            "nome": "Angus Prime",
+            "cortes": {
+                "peito de angus": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Angus"
+        },
+        {
+            "nome": "Wagyu A5 Style",
+            "cortes": {
+                "acém/peito wagyu": 70
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Wagyu"
+        },
+        {
+            "nome": "Short Rib Burger",
+            "cortes": {
+                "short rib (costela/ acém com osso limpo)": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Costela"
+        },
+        {
+            "nome": "Ribeye Burger",
+            "cortes": {
+                "filé de costela (noix)": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fil%C3%A9_de_costela"
+        },
+        {
+            "nome": "Picanha Burger",
+            "cortes": {
+                "picanha": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Picanha"
+        },
+        {
+            "nome": "Costela 12h",
+            "cortes": {
+                "costela janela": 70
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Costela"
+        },
+        {
+            "nome": "Brisket Blend",
+            "cortes": {
+                "peito (brisket)": 60,
+                "acém": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Brisket"
+        },
+        {
+            "nome": "Dry Aged Burger",
+            "cortes": {
+                "carne maturada (dry aged)": 60,
+                "acém": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Dry_aging"
+        },
+        {
+            "nome": "Maminha Especial",
+            "cortes": {
+                "maminha": 85
+            },
+            "gordura": {
+                "percentual": 15
+            },
+            "link": "https://pt.wikipedia.org/wiki/Maminha"
+        },
+        {
+            "nome": "Alcatra Premium",
+            "cortes": {
+                "alcatra": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Alcatra"
+        },
+        {
+            "nome": "Fraldinha Red",
+            "cortes": {
+                "fraldinha": 85
+            },
+            "gordura": {
+                "percentual": 15
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fraldinha"
+        },
+        {
+            "nome": "Shoulder Angus",
+            "cortes": {
+                "raquete (shoulder) angus": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Angus"
+        },
+        {
+            "nome": "Cupim Defumado",
+            "cortes": {
+                "cupim": 50,
+                "acém": 20
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://pt.wikipedia.org/wiki/Cupim"
+        },
+        {
+            "nome": "Vazio Gaúcho",
+            "cortes": {
+                "vazio (fraldinha)": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fraldinha"
+        },
+        {
+            "nome": "Filé Mignon & Bacon",
+            "cortes": {
+                "filé mignon": 70,
+                "bacon": 10
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://pt.wikipedia.org/wiki/Fil%C3%A9_mignon"
+        }
+    ]
+}

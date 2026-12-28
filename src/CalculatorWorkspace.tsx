@@ -1,0 +1,443 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Recipe, CalculationResult, SuggestedBlend } from '../types';
+import { BURGER_SIZES } from './constants';
+import { BLEND_ORIGIN_LABELS, getRecipeOrigin, LOCAL_BLENDS } from './data/blends';
+import { findBlendGroups, type BlendGroup } from './data/blendLibrary';
+import { getBlendImage } from './data/blendImages';
+import { shareReport, hapticTick } from './native';
+import './workspace.css';
+import { clearAppData, readStored, writeStored } from './storage';
+import { usePersistentText } from './usePersistentText';
+import { EventPlanner, YieldControls } from './ProductionPlanningControls';
+import { YieldSettings } from './productionPlanning';
+import type { ProductionCosts } from './productionCosts';
+import type { ProductionOrder } from './productionOrders';
+import ProductionHistory from './ProductionHistory';
+import { BackupTools, KitchenMode, SandwichCosts, type UsageProfile } from './PracticalTools';
+import { BlendComparison } from './BlendComparison';
+import type { ConfirmRequest } from './AppModal';
+
+type Tab = 'calcular' | 'blends' | 'producao' | 'mais';
+type Props = {
+  recipe: Recipe; setRecipe: React.Dispatch<React.SetStateAction<Recipe>>;
+  units: number; setUnits: React.Dispatch<React.SetStateAction<number>>;
+  results: CalculationResult; costs: ProductionCosts;
+  nominalWeight: number; yieldSettings: YieldSettings; setYieldSettings(value: YieldSettings): void;
+  
+  favorite: boolean; favoritesCount: number; favorites: Recipe[]; darkMode: boolean; onToggleDarkMode(): void; onFavorite(): void; onFavorites(): void; onEdit(): void; onCosts(): void;
+  onApply(blend: SuggestedBlend): void; onGuide(): void; onRecipes(): void; onHistory(): void;
+  onCopy(): void; copied: boolean; onPrint(): void;
+  productionId: string; onNewId(): void;
+  productionOrders: ProductionOrder[];
+  onSaveOrder(): boolean; onDuplicateOrder(order: ProductionOrder, onDuplicated: () => void): void; onDeleteOrder(id: string): boolean;
+  productionDate: string; setProductionDate(value: string): void;
+  pickupTime: string; setPickupTime(value: string): void;
+  butcherInstructions: string; setButcherInstructions(value: string): void;
+  grillInstructions: string; setGrillInstructions(value: string): void;
+  notice: string; onNotify(message: string): void;
+  onRequestConfirm(request: ConfirmRequest): void;
+  onInstall?: () => void;
+};
+const money = (value: number) => Number.isFinite(value) ? value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—';
+const number = (value: number, digits = 0) => value.toLocaleString('pt-BR', { maximumFractionDigits: digits });
+const weight = (grams: number) => grams >= 1000 ? `${number(grams / 1000, 2)} kg` : `${number(grams)} g`;
+const FAVORITES_CATEGORY = '__favorites__';
+const nav = [
+  { id: 'calcular', label: 'Calcular', icon: 'fa-calculator' },
+  { id: 'blends', label: 'Blends', icon: 'fa-layer-group' },
+  { id: 'producao', label: 'Produção', icon: 'fa-clipboard-list' },
+  { id: 'mais', label: 'Mais', icon: 'fa-ellipsis' },
+] as const;
+const readTab = (): Tab => nav.find(item => `#${item.id}` === window.location.hash)?.id
+  || nav.find(item => item.id === readStored('burger-master-active-tab', 'calcular'))?.id || 'calcular';
+const Icon = ({ name }: { name: string }) => <i className={`fas ${name}`} aria-hidden="true" />;
+
+function BlendCard({ group, onApply }: { group: BlendGroup; onApply(blend: SuggestedBlend): void }) {
+  const [selection, setSelection] = useState<SuggestedBlend>();
+  const selectedIndex = Math.max(0, selection ? group.variants.indexOf(selection) : 0);
+  const blend = group.variants[selectedIndex];
+  const hasVariants = group.variants.length > 1;
+
+  const photo = getBlendImage(blend);
+
+  return <article className="wb-library-item">
+    <div className="wb-blend-image">
+      <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+    </div>
+    <div className="wb-blend-content">
+      <span className="wb-photo-caption">Imagem meramente ilustrativa</span>
+      <div className="wb-blend-meta">
+        <span className="wb-origin">{BLEND_ORIGIN_LABELS[blend.origin ?? 'reference']}</span>
+        <span className="wb-blend-fat">{number(blend.fatRatio * 100)}% de gordura adicionada</span>
+      </div>
+      <h2>{group.name}</h2>
+      {hasVariants && <label className="wb-field wb-blend-variant">
+        <span>Variação de {group.name}</span>
+        <select value={selectedIndex} onChange={event => setSelection(group.variants[Number(event.target.value)])}>
+          {group.variants.map((variant, index) => <option key={index} value={index}>
+            {variant.name.startsWith(group.name + ' ') ? variant.name.slice(group.name.length + 1) : variant.name} — {number(variant.fatRatio * 100)}%
+          </option>)}
+        </select>
+      </label>}
+      {!hasVariants && blend.name !== group.name && <strong>{blend.name}</strong>}
+      <p>{blend.description}</p>
+      <span className="wb-cuts">{blend.meats.map(meat => `${meat.name} (${number(meat.ratio * 100, 1)}%)`).join(' · ')}</span>
+      {blend.sourceUrl && <a className="wb-source" href={blend.sourceUrl} target="_blank" rel="noopener noreferrer">Consultar fonte <Icon name="fa-arrow-up-right-from-square" /></a>}
+    <button className="wb-secondary wb-use-blend" onClick={() => onApply(blend)}>Usar blend <Icon name="fa-arrow-right" /></button>
+    </div>
+  </article>;
+}
+
+export default function CalculatorWorkspace(p: Props) {
+  const [tab, setTab] = useState<Tab>(readTab);
+  const [category, setCategory] = usePersistentText('burger-master-library-category', Object.keys(LOCAL_BLENDS)[0]);
+  const [search, setSearch] = usePersistentText('burger-master-library-search');
+  const [productionView, setProductionView] = useState<'current' | 'history'>('current');
+  const [usageProfile, setUsageProfile] = useState<UsageProfile>(() => {
+    const saved = readStored<UsageProfile>('burger-master-usage-profile', 'business');
+    return saved === 'domestic' ? 'domestic' : 'business';
+  });
+  const selectProfile = (next: UsageProfile) => {
+    hapticTick('light');
+    setUsageProfile(next);
+    writeStored('burger-master-usage-profile', next);
+  };
+  const [unitsDraft, setUnitsDraft] = useState(String(p.units));
+  const [fatDraft, setFatDraft] = useState(String(Math.round(p.recipe.fatRatio * 100)));
+  useEffect(() => setUnitsDraft(String(p.units)), [p.units]);
+  useEffect(() => setFatDraft(String(Math.round(p.recipe.fatRatio * 100))), [p.recipe.fatRatio]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const restore = (next: Tab, focus: boolean) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (focus) heading.current?.focus({ preventScroll: true });
+        let y = 0;
+        try { y = Number(sessionStorage.getItem(`burger-master-scroll-${next}`)) || 0; } catch { /* Private browsing fallback. */ }
+        window.scrollTo(0, y);
+      }));
+    };
+    let activeTab = readTab();
+    if (!window.location.hash) window.history.replaceState(null, '', `#${activeTab}`);
+    restore(activeTab, false);
+    const saveScroll = () => {
+      try { sessionStorage.setItem(`burger-master-scroll-${activeTab}`, String(window.scrollY)); } catch { /* Session-only continuity. */ }
+    };
+    const onHash = () => { const next = readTab(); writeStored('burger-master-active-tab', next); setTab(next); activeTab = next; restore(next, true); };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    window.addEventListener('pagehide', saveScroll);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('scroll', saveScroll);
+      window.removeEventListener('pagehide', saveScroll);
+    };
+  }, []);
+  const go = (next: Tab) => { window.location.hash = next; };
+  const fat = Math.round(p.recipe.fatRatio * 100);
+  const fatDescription = fat <= 20 ? 'Equilíbrio clássico' : fat <= 25 ? 'Suculência equilibrada' : fat <= 30 ? 'Alta suculência, ideal para smash' : 'Teor elevado de gordura';
+  const fatPresets = [
+    { value: 20, label: '20% · Clássico' },
+    { value: 25, label: '25% · Suculento' },
+    { value: 30, label: '30% · Smash' },
+  ];
+  const meatColors = ['#8c2d19', '#b45309', '#5c4033', '#7f1d1d'];
+  const ingredients = [
+    ...p.results.meats.map((m, idx) => ({ name: m.name, weight: m.weight, percent: m.ratioInTotal * 100, isFat: false, color: meatColors[idx % meatColors.length] })),
+    { name: p.recipe.fatSource ? `Gordura (${p.recipe.fatSource})` : 'Gordura animal', weight: p.results.fat, percent: fat, isFat: true, color: '#e09f3e' },
+  ];
+  const title = tab === 'calcular' ? 'Prepare seu blend' : tab === 'blends' ? 'Encontre seu próximo blend' : tab === 'producao' ? 'Seu pedido de produção' : 'Mais do Master Blend';
+  const blendGroups: BlendGroup[] = tab === 'blends'
+    ? (!search && category === FAVORITES_CATEGORY
+      ? p.favorites.map((fav, idx) => ({
+          key: fav.id || `fav-${idx}-${fav.name}`,
+          name: fav.name,
+          variants: [{
+            id: fav.id,
+            name: fav.name,
+            origin: fav.origin,
+            description: fav.grindMethod || 'Blend salvo nos seus favoritos.',
+            fatRatio: fav.fatRatio,
+            fatSource: fav.fatSource,
+            meats: fav.meats,
+          }],
+        }))
+      : findBlendGroups(search, category))
+    : [];
+  const partialCost = p.costs.missing.length > 0;
+  const savedOrder = p.productionOrders.some(order => order.id === p.productionId);
+  const share = async () => {
+    try {
+      const result = await shareReport(`MASTER BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
+      if (result === 'copied') p.onNotify('Relatório copiado para a área de transferência.');
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
+    }
+  };
+
+  const ingredientList = <>
+    <div
+      className="wb-composition-bar"
+      role="img"
+      aria-label={`Composição do blend: ${ingredients.map(item => `${item.name} ${number(item.percent, 1)}%`).join(', ')}`}
+    >
+      {ingredients.map((item, index) => (
+        <span
+          key={`${item.name}-bar-${index}`}
+          style={{ width: `${item.percent}%`, backgroundColor: item.color }}
+        />
+      ))}
+    </div>
+    <ul className="wb-ingredients">{ingredients.map((item, index) => <li key={`${item.name}-${index}`}>
+      <span className={`wb-ingredient-icon ${item.isFat ? 'is-fat' : ''}`}><Icon name={item.isFat ? 'fa-droplet' : 'fa-drumstick-bite'} /></span>
+      <span className="wb-ingredient-name">
+        <span className="wb-ingredient-dot" style={{ backgroundColor: item.color }} aria-hidden="true" />
+        {item.name}
+        <small>{number(item.percent, 1)}% do blend</small>
+      </span>
+      <strong>{weight(item.weight)}</strong>
+    </li>)}</ul>
+  </>;
+
+  const summary = <aside className="wb-summary" id="lote-resumo" aria-label="Resumo do lote">
+    <div className="wb-summary-title"><h2>Resumo do lote</h2><Icon name="fa-scale-balanced" /></div>
+    <dl className="wb-summary-stats">
+      <div><dt>Rendimento previsto</dt><dd>{number(p.results.units)} <span>discos</span></dd></div>
+      <div><dt>Peso nominal</dt><dd>{weight(p.nominalWeight)}</dd></div>
+      <div><dt>Compra estimada</dt><dd>{weight(p.results.total)}</dd></div>
+      <div><dt>{partialCost ? 'Custo parcial por disco' : 'Custo por disco'}</dt><dd>{money(p.costs.perUnit)}</dd></div>
+      <div><dt>{partialCost ? 'Ingredientes com preço' : 'Ingredientes'}</dt><dd>{money(p.costs.ingredientCost)}</dd></div>
+      <div><dt>Mão de obra</dt><dd>{money(p.costs.laborCost)}</dd></div>
+      <div><dt>{partialCost ? 'Custo parcial do lote' : 'Custo total'}</dt><dd>{money(p.costs.total)}</dd></div>
+    </dl>
+    <p className="wb-summary-note">Compra estimada com perda de {number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de {number(p.yieldSettings.extraPercent, 2)}%. Custos com os preços cadastrados.</p>
+    <button className="wb-primary" onClick={() => {
+      if (tab === 'producao') p.onPrint();
+      else {
+        setProductionView('current');
+        go('producao');
+      }
+    }}><Icon name={tab === 'producao' ? 'fa-print' : 'fa-arrow-right'} />{tab === 'producao' ? 'Imprimir ou salvar PDF' : 'Preparar pedido'}</button>
+    <button className="wb-summary-link" onClick={p.onCosts}>Revisar preços e custos <Icon name="fa-arrow-up-right-from-square" /></button>
+  </aside>;
+
+  return <div className={`wb no-print ${tab === 'calcular' ? 'has-mobile-dock' : ''}`}>
+    <a className="wb-skip" href="#workspace-content">Ir para o conteúdo</a>
+    <header className="wb-header"><div className="wb-header-inner">
+      <a className="wb-brand" href="#calcular" aria-label="Master Blend Burger, calculadora"><span className="wb-brand-mark"><Icon name="fa-burger" /></span><span>Master Blend <strong>Burger</strong></span></a>
+      <button className="wb-header-favorite" onClick={p.onFavorites} aria-label={p.favoritesCount > 0 ? `Abrir favoritos (${p.favoritesCount} salvos)` : 'Abrir favoritos'}>
+        <Icon name="fa-bookmark" />
+        <span>Favoritos</span>
+        {p.favoritesCount > 0 && <span className="wb-header-badge" aria-hidden="true">{p.favoritesCount}</span>}
+      </button>
+    </div></header>
+    <main className="wb-main" id="workspace-content">
+      <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? 'Ajuste o lote. Os ingredientes acompanham você.' : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? 'Confira as quantidades e combine os detalhes do preparo.' : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
+
+      {(tab === 'calcular' || (tab === 'producao' && productionView === 'current')) && partialCost &&
+        <div className="wb-cost-warning">
+          <div role="status"><strong>Custo parcial</strong><p>Preços faltantes em {p.costs.missing.join(', ')}.</p></div>
+          <button className="wb-secondary" onClick={p.onCosts}>Cadastrar preços</button>
+        </div>}
+
+      {tab === 'calcular' && <div className="wb-layout">
+        <div className="wb-form-column">
+          <div className="wb-profile-switch" role="group" aria-label="Perfil de uso">
+            <button type="button" aria-pressed={usageProfile === 'domestic'} onClick={() => selectProfile('domestic')}>
+              <Icon name="fa-house" /> Doméstico
+            </button>
+            <button type="button" aria-pressed={usageProfile === 'business'} onClick={() => selectProfile('business')}>
+              <Icon name="fa-store" /> Hamburgueria
+            </button>
+          </div>
+          <section className="wb-section wb-blend-current" aria-labelledby="current-blend">
+            <div className="wb-section-head"><h2 id="current-blend">Seu blend</h2><button className="wb-text" onClick={() => go('blends')}>Trocar <Icon name="fa-arrow-right" /></button></div>
+            <div className="wb-recipe-row"><span className="wb-recipe-icon"><Icon name="fa-burger" /></span><div><span className="wb-origin">{BLEND_ORIGIN_LABELS[getRecipeOrigin(p.recipe)]}</span><h3>{p.recipe.name}</h3><p>{p.recipe.meats.map(m => m.name).join(' + ')}</p></div><button className={`wb-save ${p.favorite ? 'is-saved' : ''}`} onClick={p.onFavorite} aria-label={p.favorite ? 'Remover blend dos favoritos' : 'Salvar blend nos favoritos'} aria-pressed={p.favorite}><Icon name="fa-heart" /></button></div>
+            <button className="wb-text wb-edit-link" onClick={p.onEdit}><Icon name="fa-pen" />Editar composição</button>
+          </section>
+          <section className="wb-section" aria-labelledby="batch-settings">
+            <div className="wb-section-head"><h2 id="batch-settings">Configure o lote</h2><span className="wb-auto"><Icon name="fa-check" />Cálculo automático</span></div>
+            <div className="wb-controls">
+              <div className="wb-field"><label htmlFor="batch-units">Quantidade de discos de carne</label><div className="wb-stepper"><button aria-label="Diminuir quantidade" disabled={p.units <= 1} onClick={() => { hapticTick('light'); p.setUnits(value => Math.max(1, value - 1)); }}><Icon name="fa-minus" /></button><input id="batch-units" name="quantity" type="number" inputMode="numeric" min="1" step="1" value={unitsDraft} onChange={event => { setUnitsDraft(event.target.value); const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 1) p.setUnits(value); }} onBlur={() => setUnitsDraft(String(p.units))} /><button aria-label="Aumentar quantidade" onClick={() => { hapticTick('light'); p.setUnits(value => value + 1); }}><Icon name="fa-plus" /></button></div><div className="wb-qty-chips" role="group" aria-label="Somar discos rapidamente">{[10, 20, 50].map(delta => <button key={delta} type="button" onClick={() => { hapticTick('light'); p.setUnits(value => value + delta); }}>+{delta}</button>)}</div></div>
+              <div className="wb-field"><label htmlFor="burger-weight">Peso por hambúrguer</label><select id="burger-weight" value={p.recipe.unitWeight} onChange={event => p.setRecipe(recipe => ({ ...recipe, unitWeight: Number(event.target.value) }))}>{!BURGER_SIZES.some(size => size.weight === p.recipe.unitWeight) && <option value={p.recipe.unitWeight}>{p.recipe.unitWeight} g · Personalizado</option>}{BURGER_SIZES.map(size => <option key={size.id} value={size.weight}>{size.weight} g · {size.label}</option>)}</select></div>
+            </div>
+            <div className="wb-fat-control">
+              <div className="wb-fat-heading">
+                <label htmlFor="fat-number">Gordura adicionada</label>
+                <div className="wb-fat-number">
+                  <input id="fat-number" type="number" inputMode="numeric" min="18" max="40" value={fatDraft} onChange={event => {
+                    setFatDraft(event.target.value);
+                    const value = event.target.valueAsNumber;
+                    if (Number.isInteger(value) && value >= 18 && value <= 40) {
+                      p.setRecipe(recipe => ({ ...recipe, fatRatio: value / 100 }));
+                    }
+                  }} onBlur={() => setFatDraft(String(fat))} />
+                  <span>%</span>
+                </div>
+              </div>
+              <div className="wb-fat-presets" role="group" aria-label="Atalhos de gordura">
+                {fatPresets.map(preset => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    aria-pressed={fat === preset.value}
+                    onClick={() => { hapticTick('light'); p.setRecipe(recipe => ({ ...recipe, fatRatio: preset.value / 100 })); }}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <input aria-label="Percentual de gordura adicionada" aria-describedby="fat-help" type="range" min="18" max="40" value={fat} onChange={event => p.setRecipe(recipe => ({ ...recipe, fatRatio: event.target.valueAsNumber / 100 }))} />
+              <div className="wb-range-labels"><span>18%</span><span>40%</span></div>
+              <p id="fat-help"><strong>{fatDescription}.</strong> Percentual separado pelo cálculo; os cortes também podem conter gordura.</p>
+            </div>
+          </section>
+          <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
+          <YieldControls value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />
+          <EventPlanner unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />
+          <SandwichCosts costs={p.costs} usageProfile={usageProfile} />
+        </div>
+        {summary}
+      </div>}
+
+      {tab === 'blends' && <section className="wb-library" aria-label="Biblioteca de blends">
+        <BlendComparison />
+        <div className="wb-library-discover"><div className="wb-library-intro"><span>ENCONTRE SEU PRÓXIMO BLEND</span><p>Do clássico ao smash, encontre a combinação para o seu lote.</p><small className="wb-library-disclaimer">As imagens dos blends são meramente ilustrativas e representam o estilo de preparo.</small></div><div className="wb-library-tools"><div className="wb-search"><Icon name="fa-magnifying-glass" /><input type="search" aria-label="Buscar blend por nome, corte ou percentual de gordura" placeholder="Buscar por nome, corte ou gordura…" value={search} onChange={event => setSearch(event.target.value)} /></div><button className="wb-secondary" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button></div>
+        <div className="wb-categories" aria-label="Categorias">
+          <button
+            type="button"
+            aria-pressed={!search && category === FAVORITES_CATEGORY}
+            onClick={() => { setCategory(FAVORITES_CATEGORY); setSearch(''); }}
+          >
+            <Icon name="fa-bookmark" /> Favoritos ({p.favorites.length})
+          </button>
+          {Object.keys(LOCAL_BLENDS).map(cat => <button key={cat} aria-pressed={!search && category === cat} onClick={() => { setCategory(cat); setSearch(''); }}>{cat}</button>)}
+        </div></div>
+        <p className="wb-results-count" role="status">{blendGroups.length} {blendGroups.length === 1 ? 'resultado' : 'resultados'}</p>
+        <div className="wb-blend-list">{blendGroups.map(group => <BlendCard key={group.key} group={group} onApply={blend => {
+          p.onApply(blend);
+          go('calcular');
+          p.onNotify(`${blend.name} aplicado ao lote.`);
+        }} />)}</div>
+        {!blendGroups.length && (!search && category === FAVORITES_CATEGORY
+          ? <div className="wb-empty"><Icon name="fa-bookmark" /><h2>Nenhum favorito salvo ainda</h2><p>Toque no coração em qualquer blend para salvá-lo aqui.</p><button className="wb-secondary" onClick={() => setCategory(Object.keys(LOCAL_BLENDS)[0])}>Ver biblioteca</button></div>
+          : <div className="wb-empty"><Icon name="fa-magnifying-glass" /><h2>Nenhum blend encontrado</h2><p>Tente buscar um nome, um corte ou um percentual como 20%.</p><button className="wb-secondary" onClick={() => setSearch('')}>Limpar busca</button></div>)}
+      </section>}
+
+      {tab === 'producao' && <>
+        <div className="wb-production-switch" role="group" aria-label="Visualização de produção">
+          <button className="wb-secondary" aria-pressed={productionView === 'current'} onClick={() => setProductionView('current')}>Pedido atual</button>
+          <button className="wb-secondary" aria-pressed={productionView === 'history'} onClick={() => setProductionView('history')}>Histórico</button>
+        </div>
+        {productionView === 'history' ? <ProductionHistory orders={p.productionOrders} onDuplicate={order => {
+          p.onDuplicateOrder(order, () => {
+            setProductionView('current');
+            p.onNotify('Novo pedido criado com os preços atuais. Defina as datas e salve o pedido.');
+            heading.current?.focus();
+          });
+        }} onDelete={order => {
+          p.onRequestConfirm({
+            title: 'Excluir pedido do histórico?',
+            message: `O pedido ${order.id} (${order.recipe.name}) será removido deste dispositivo.`,
+            confirmLabel: 'Excluir',
+            tone: 'danger',
+            onConfirm: () => {
+              p.onNotify(p.onDeleteOrder(order.id) ? 'Pedido removido do histórico.' : 'Não foi possível remover o pedido.');
+            },
+          });
+        }} onNotify={p.onNotify} /> : <div className="wb-layout">
+          <div className="wb-form-column">
+            <section className="wb-section">
+              <div className="wb-section-head">
+                <h2>Pedido {p.productionId}</h2>
+                <button className="wb-text" onClick={p.onNewId} aria-label="Gerar novo identificador do pedido"><Icon name="fa-rotate" />Novo ID</button>
+              </div>
+              <h3 className="wb-order-recipe">{p.recipe.name}</h3>
+              {ingredientList}
+              <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
+            </section>
+            <KitchenMode results={p.results} onNotify={p.onNotify} />
+            <section className="wb-section">
+              <h2 className="wb-form-title">Detalhes do preparo</h2>
+              <div className="wb-controls">
+                <div className="wb-field"><label htmlFor="production-date">Data de produção</label><input id="production-date" type="date" value={p.productionDate} onChange={event => p.setProductionDate(event.target.value)} /></div>
+                <div className="wb-field"><label htmlFor="pickup-date">Data e hora da retirada</label><input id="pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
+              </div>
+              <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
+              <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>
+              <div className="wb-production-actions">
+                <button className="wb-primary" onClick={() => p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.')}>
+                  <Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}
+                </button>
+                <button className="wb-secondary" onClick={share}><Icon name="fa-share-nodes" />Compartilhar pedido</button>
+                <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
+              </div>
+            </section>
+          </div>
+          {summary}
+        </div>}
+      </>}
+
+      {tab === 'mais' && <section className="wb-more" aria-label="Conteúdo e ferramentas">
+        <BackupTools onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
+        <button
+          type="button"
+          className="wb-more-item"
+          role="switch"
+          aria-checked={p.darkMode}
+          onClick={() => { hapticTick('light'); p.onToggleDarkMode(); }}
+        >
+          <span className="wb-more-icon"><Icon name={p.darkMode ? 'fa-sun' : 'fa-moon'} /></span>
+          <span><strong>Modo escuro</strong><small>Reduz o brilho da tela em ambientes escuros.</small></span>
+          <span className={`wb-switch ${p.darkMode ? 'is-on' : ''}`} aria-hidden="true"><span /></span>
+        </button>
+        {[
+        { title: 'Meus favoritos', text: 'Volte aos blends que você salvou.', icon: 'fa-heart', action: p.onFavorites },
+        { title: 'Preços e custos', text: 'Atualize os valores dos ingredientes e o preço de venda.', icon: 'fa-coins', action: p.onCosts },
+        { title: 'Dicas de preparo', text: 'Consulte orientações para o seu hambúrguer.', icon: 'fa-lightbulb', action: p.onGuide },
+        { title: 'Receitas', text: 'Explore preparos e acompanhamentos.', icon: 'fa-utensils', action: p.onRecipes },
+        { title: 'Enciclopédia burger', text: 'História, cuidados e equipamentos.', icon: 'fa-book-open', action: p.onHistory },
+        ...(p.onInstall ? [{ title: 'Instalar aplicativo', text: 'Adicione à tela inicial do seu dispositivo.', icon: 'fa-mobile-screen', action: p.onInstall }] : []),
+      ].map(item => <button className="wb-more-item" key={item.title} onClick={item.action}><span className="wb-more-icon"><Icon name={item.icon} /></span><span><strong>{item.title}</strong><small>{item.text}</small></span><Icon name="fa-chevron-right" /></button>)}
+        <a className="wb-more-item" href="./privacy.html"><span className="wb-more-icon"><Icon name="fa-shield-halved" /></span><span><strong>Política de privacidade</strong><small>Saiba quais dados são usados e como apagá-los.</small></span><Icon name="fa-chevron-right" /></a>
+        <button className="wb-more-item" onClick={() => {
+          p.onRequestConfirm({
+            title: 'Apagar dados deste dispositivo?',
+            message: 'Receitas salvas, favoritos, preços, pedidos, instruções e preferências serão removidos. A exclusão não pode ser desfeita.',
+            confirmLabel: 'Apagar tudo',
+            tone: 'danger',
+            onConfirm: () => {
+              try { clearAppData(); window.location.replace('./#calcular'); window.location.reload(); }
+              catch { p.onNotify('Não foi possível apagar os dados. Use as configurações de armazenamento do aparelho.'); }
+            },
+          });
+        }}><span className="wb-more-icon"><Icon name="fa-trash-can" /></span><span><strong>Apagar dados deste dispositivo</strong><small>Remove os seus dados salvos e restaura os padrões.</small></span><Icon name="fa-chevron-right" /></button>
+        <p className="wb-about">Master Blend Burger · Calculadora técnica<br />Receitas e preferências salvas neste dispositivo.</p></section>}
+    </main>
+    {tab === 'calcular' && (
+      <div className="wb-mobile-dock" aria-label="Resumo rápido do lote">
+        <div className="wb-mobile-dock-inner">
+          <button
+            type="button"
+            className="wb-mobile-dock-info"
+            onClick={() => document.getElementById('lote-resumo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            <strong>{number(p.results.units)} {p.results.units === 1 ? 'disco' : 'discos'} · {weight(p.results.total)}</strong>
+            <span>{partialCost ? `Custo parcial · ${money(p.costs.total)}` : `${money(p.costs.perUnit)}/un. · Total ${money(p.costs.total)}`}</span>
+          </button>
+          <button
+            type="button"
+            className="wb-primary wb-mobile-dock-cta"
+            onClick={() => {
+              setProductionView('current');
+              go('producao');
+            }}
+          >
+            <Icon name="fa-arrow-right" /> Preparar
+          </button>
+        </div>
+      </div>
+    )}
+    <nav className="wb-nav" aria-label="Navegação principal"><div>{nav.map(item => <a key={item.id} href={`#${item.id}`} aria-current={tab === item.id ? 'page' : undefined}><span><Icon name={item.icon} /></span>{item.label}</a>)}</div></nav>
+    <div className={`wb-notice ${p.notice || p.copied ? 'is-visible' : ''}`} role="status" aria-live="polite">{p.notice || (p.copied ? 'Lista copiada para a área de transferência.' : '')}</div>
+  </div>;
+}

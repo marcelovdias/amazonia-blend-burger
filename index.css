@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keep Android's gesture bar clear of the bottom navigation. */
+footer.fixed {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}

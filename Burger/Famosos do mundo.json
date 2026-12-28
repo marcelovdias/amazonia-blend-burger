@@ -1,0 +1,167 @@
+{
+    "Famosos_do_Mundo": [
+        {
+            "nome": "Shake Shack (ShackBurger)",
+            "cortes": {
+                "alcatra (sirloin)": 50,
+                "acém (chuck)": 25,
+                "peito (brisket)": 25
+            },
+            "gordura": {
+                "percentual": 0
+            },
+            "link": "https://shakeshack.com"
+        },
+        {
+            "nome": "In-N-Out (Double-Double)",
+            "cortes": {
+                "acém (chuck)": 60
+            },
+            "gordura": {
+                "percentual": 40
+            },
+            "link": "https://www.in-n-out.com"
+        },
+        {
+            "nome": "Five Guys (Cheeseburger)",
+            "cortes": {
+                "acém (chuck)": 50,
+                "peito (brisket)": 30
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://fiveguys.com"
+        },
+        {
+            "nome": "Burger King (Whopper)",
+            "cortes": {
+                "dianteiro bovino": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://burgerking.com"
+        },
+        {
+            "nome": "McDonald's (Big Mac)",
+            "cortes": {
+                "dianteiro bovino": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://mcdonalds.com"
+        },
+        {
+            "nome": "Wendy's (Baconator)",
+            "cortes": {
+                "dianteiro fresco": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://wendys.com"
+        },
+        {
+            "nome": "Culver's (Butter Burger)",
+            "cortes": {
+                "alcatra (sirloin)": 40,
+                "acém (chuck)": 40,
+                "ponta de agulha (plate)": 20
+            },
+            "gordura": {
+                "percentual": 0
+            },
+            "link": "https://www.culvers.com"
+        },
+        {
+            "nome": "Minetta Tavern (Black Label)",
+            "cortes": {
+                "dry aged ribeye": 40,
+                "peito (brisket)": 30,
+                "short rib": 30
+            },
+            "gordura": {
+                "percentual": 0
+            },
+            "link": "https://minettatavernny.com"
+        },
+        {
+            "nome": "Emily (Emmy Burger)",
+            "cortes": {
+                "dry aged acém (chuck)": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://www.pizzalovesemily.com"
+        },
+        {
+            "nome": "Bleecker Burger (Bleecker Black)",
+            "cortes": {
+                "carne maturada": 60,
+                "black pudding": 10
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://bleecker.co.uk"
+        },
+        {
+            "nome": "Au Cheval (Single)",
+            "cortes": {
+                "prime rib": 50,
+                "wagyu": 25
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://auchevalchicago.com"
+        },
+        {
+            "nome": "Peter Luger (Luger Burger)",
+            "cortes": {
+                "dry aged acém/alcatra": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://peterluger.com"
+        },
+        {
+            "nome": "Burger Joint (Cheeseburger)",
+            "cortes": {
+                "acém": 50,
+                "peito": 30
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://burgerjointny.com"
+        },
+        {
+            "nome": "Holeman & Finch (Public Burger)",
+            "cortes": {
+                "peito (brisket)": 50,
+                "acém (chuck)": 50
+            },
+            "gordura": {
+                "percentual": 0
+            },
+            "link": "https://holeman-finch.com"
+        },
+        {
+            "nome": "The Spotted Pig (Roquefort Burger)",
+            "cortes": {
+                "peito (brisket)": 40,
+                "acém (chuck)": 35,
+                "short rib": 25
+            },
+            "gordura": {
+                "percentual": 0
+            },
+            "link": "https://en.wikipedia.org/wiki/The_Spotted_Pig"
+        }
+    ]
+}

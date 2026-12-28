@@ -1,0 +1,172 @@
+{
+    "Famosos_do_Brasil": [
+        {
+            "nome": "Z Deli Classic",
+            "cortes": {
+                "acém": 20,
+                "peito": 20,
+                "pescoço": 20,
+                "costela": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://www.zdeli.com.br"
+        },
+        {
+            "nome": "Bullguer Standard",
+            "cortes": {
+                "dianteiro black angus (acém/peito)": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://bullguer.com"
+        },
+        {
+            "nome": "Madero Tradicional",
+            "cortes": {
+                "fraldinha": 50,
+                "contrafilé": 35
+            },
+            "gordura": {
+                "percentual": 15
+            },
+            "link": "https://restaurantemadero.com.br"
+        },
+        {
+            "nome": "Pão com Carne Standard",
+            "cortes": {
+                "acém": 40,
+                "peito": 20,
+                "fraldinha": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://www.paocomcarne.com"
+        },
+        {
+            "nome": "Meats Paulo Yoller",
+            "cortes": {
+                "acém": 60,
+                "peito": 10,
+                "pescoço": 10
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://www.meats.com.br"
+        },
+        {
+            "nome": "Holy Burger Original",
+            "cortes": {
+                "acém": 40,
+                "peito": 20,
+                "costela": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://holyburger.com.br"
+        },
+        {
+            "nome": "Cabana Burger Smash",
+            "cortes": {
+                "dianteiro wagyu": 75
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://cabanaburger.com"
+        },
+        {
+            "nome": "Big Kahuna Pulp Fiction",
+            "cortes": {
+                "acém": 50,
+                "peito": 20,
+                "bacon": 10
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://bigkahuna.com.br"
+        },
+        {
+            "nome": "Tradi Oráculo",
+            "cortes": {
+                "acém": 50,
+                "peito": 30
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://tradi.com.br"
+        },
+        {
+            "nome": "Buzina Standard",
+            "cortes": {
+                "acém": 40,
+                "peito": 40
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://buzina.com.br"
+        },
+        {
+            "nome": "Guarita Burger",
+            "cortes": {
+                "acém": 50,
+                "fraldinha": 30
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://www.guaritaburger.com"
+        },
+        {
+            "nome": "Vinil Burger",
+            "cortes": {
+                "acém": 60,
+                "peito": 20
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://vinilburger.com"
+        },
+        {
+            "nome": "St. Louis NYC Style",
+            "cortes": {
+                "peito": 40,
+                "acém": 35
+            },
+            "gordura": {
+                "percentual": 25
+            },
+            "link": "https://stlouisburger.com"
+        },
+        {
+            "nome": "Lanchonete da Cidade Bombom",
+            "cortes": {
+                "miolo de alcatra": 80
+            },
+            "gordura": {
+                "percentual": 20
+            },
+            "link": "https://lanchonetedacidade.com.br"
+        },
+        {
+            "nome": "Underdog Asado",
+            "cortes": {
+                "costela": 40,
+                "vazio (fraldinha)": 30
+            },
+            "gordura": {
+                "percentual": 30
+            },
+            "link": "https://underdog.com.br"
+        }
+    ]
+}
