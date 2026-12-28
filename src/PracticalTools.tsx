@@ -22,6 +22,7 @@ export function KitchenMode({
   butcherInstructions,
   grillInstructions,
   onNotify,
+  defaultOpen = false,
 }: {
   results: CalculationResult;
   recipe: Recipe;
@@ -29,6 +30,7 @@ export function KitchenMode({
   butcherInstructions?: string;
   grillInstructions?: string;
   onNotify(message: string): void;
+  defaultOpen?: boolean;
 }) {
   const [awake, setAwake] = useState(false);
   const [lock, setLock] = useState<WakeLockSentinel | null>(null);
@@ -130,7 +132,7 @@ export function KitchenMode({
   };
 
   return (
-    <details className="wb-section wb-planning">
+    <details className="wb-section wb-planning" open={defaultOpen}>
       <summary>Modo cozinha</summary>
       <p>Marque as etapas durante o preparo. A lista é reiniciada ao sair da tela.</p>
       <div className="kitchen-toolbar">

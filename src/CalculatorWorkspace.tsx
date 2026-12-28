@@ -97,13 +97,27 @@ export default function CalculatorWorkspace(p: Props) {
   const [search, setSearch] = usePersistentText('burger-master-library-search');
   const [productionView, setProductionView] = useState<'current' | 'history'>('current');
   const [usageProfile, setUsageProfile] = useState<UsageProfile>(() => {
+    const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+    if (path === '/casa' || path === '/domestico') {
+      writeStored('burger-master-usage-profile', 'domestic');
+      return 'domestic';
+    }
+    if (path === '/hamburgueria' || path === '/pro') {
+      writeStored('burger-master-usage-profile', 'business');
+      return 'business';
+    }
     const saved = readStored<UsageProfile>('burger-master-usage-profile', 'business');
     return saved === 'domestic' ? 'domestic' : 'business';
   });
+  const isDomestic = usageProfile === 'domestic';
   const selectProfile = (next: UsageProfile) => {
     hapticTick('light');
     setUsageProfile(next);
     writeStored('burger-master-usage-profile', next);
+    if (window.location.protocol.startsWith('http')) {
+      const targetPath = next === 'domestic' ? '/casa' : '/hamburgueria';
+      window.history.replaceState(null, '', `${targetPath}${window.location.hash}`);
+    }
   };
   const openPlanning = (id: string) => {
     const panel = document.getElementById(id);
@@ -156,7 +170,13 @@ export default function CalculatorWorkspace(p: Props) {
     ...p.results.meats.map((m, idx) => ({ name: m.name, weight: m.weight, percent: m.ratioInTotal * 100, isFat: false, color: meatColors[idx % meatColors.length] })),
     { name: p.recipe.fatSource ? `Gordura (${p.recipe.fatSource})` : 'Gordura animal', weight: p.results.fat, percent: fat, isFat: true, color: '#e09f3e' },
   ];
-  const title = tab === 'calcular' ? (usageProfile === 'domestic' ? 'Seu blend em casa' : 'Sua produção de blends') : tab === 'blends' ? 'Encontre seu próximo blend' : tab === 'producao' ? 'Seu pedido de produção' : 'Mais do Amazônia Blend Burger';
+  const title = tab === 'calcular'
+    ? (isDomestic ? 'Monte seu hambúrguer' : 'Sua produção de blends')
+    : tab === 'blends'
+      ? 'Encontre seu próximo blend'
+      : tab === 'producao'
+        ? (isDomestic ? 'Preparo em casa' : 'Seu pedido de produção')
+        : 'Mais do Amazônia Blend Burger';
   const blendGroups: BlendGroup[] = tab === 'blends'
     ? (!search && category === FAVORITES_CATEGORY
       ? p.favorites.map((fav, idx) => ({
@@ -209,26 +229,41 @@ export default function CalculatorWorkspace(p: Props) {
     </li>)}</ul>
   </>;
 
-  const summary = <aside className="wb-summary" id="lote-resumo" aria-label="Resumo do lote">
-    <div className="wb-summary-title"><h2>Resumo do lote</h2><Icon name="fa-scale-balanced" /></div>
+  const shareDomesticList = async () => {
+    try {
+      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nBlend: ${p.recipe.name}\n${p.units} ${p.units === 1 ? 'disco' : 'discos'} de ${p.recipe.unitWeight} g\nTotal para compra: ${weight(p.results.total)}\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}${p.recipe.grindMethod ? `\n\nPreparo: ${p.recipe.grindMethod}` : ''}`);
+      p.onNotify(result === 'shared' ? 'Lista pronta para compartilhar.' : 'Lista copiada para a área de transferência.');
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
+    }
+  };
+
+  const summary = <aside className="wb-summary" id="lote-resumo" aria-label={isDomestic ? 'Resumo da compra' : 'Resumo do lote'}>
+    <div className="wb-summary-title"><h2>{isDomestic ? 'Resumo da compra' : 'Resumo do lote'}</h2><Icon name="fa-scale-balanced" /></div>
     <dl className="wb-summary-stats">
       <div><dt>Rendimento previsto</dt><dd>{number(p.results.units)} <span>discos</span></dd></div>
-      <div><dt>Peso nominal</dt><dd>{weight(p.nominalWeight)}</dd></div>
-      <div><dt>Compra estimada</dt><dd>{weight(p.results.total)}</dd></div>
-      <div><dt>{partialCost ? 'Custo parcial por disco' : 'Custo por disco'}</dt><dd>{money(p.costs.perUnit)}</dd></div>
-      <div><dt>{partialCost ? 'Ingredientes com preço' : 'Ingredientes'}</dt><dd>{money(p.costs.ingredientCost)}</dd></div>
-      <div><dt>Mão de obra</dt><dd>{money(p.costs.laborCost)}</dd></div>
-      <div><dt>{partialCost ? 'Custo parcial do lote' : 'Custo total'}</dt><dd>{money(p.costs.total)}</dd></div>
+      <div><dt>{isDomestic ? 'Peso por disco' : 'Peso nominal'}</dt><dd>{isDomestic ? `${number(p.recipe.unitWeight)} g` : weight(p.nominalWeight)}</dd></div>
+      <div><dt>{isDomestic ? 'Total para compra' : 'Compra estimada'}</dt><dd>{weight(p.results.total)}</dd></div>
+      {!isDomestic && <>
+        <div><dt>{partialCost ? 'Custo parcial por disco' : 'Custo por disco'}</dt><dd>{money(p.costs.perUnit)}</dd></div>
+        <div><dt>{partialCost ? 'Ingredientes com preço' : 'Ingredientes'}</dt><dd>{money(p.costs.ingredientCost)}</dd></div>
+        <div><dt>Mão de obra</dt><dd>{money(p.costs.laborCost)}</dd></div>
+        <div><dt>{partialCost ? 'Custo parcial do lote' : 'Custo total'}</dt><dd>{money(p.costs.total)}</dd></div>
+      </>}
     </dl>
-    <p className="wb-summary-note">Compra estimada com perda de {number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de {number(p.yieldSettings.extraPercent, 2)}%. Custos com os preços cadastrados.</p>
+    <p className="wb-summary-note">{isDomestic
+      ? 'Lista calculada com as proporções exatas do blend selecionado.'
+      : `Compra estimada com perda de ${number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de ${number(p.yieldSettings.extraPercent, 2)}%. Custos com os preços cadastrados.`}</p>
     <button className="wb-primary" onClick={() => {
-      if (tab === 'producao') p.onPrint();
-      else {
+      if (tab === 'producao') {
+        if (isDomestic) void shareDomesticList();
+        else p.onPrint();
+      } else {
         setProductionView('current');
         go('producao');
       }
-    }}><Icon name={tab === 'producao' ? 'fa-print' : 'fa-arrow-right'} />{tab === 'producao' ? 'Imprimir ou salvar PDF' : 'Preparar pedido'}</button>
-    <button className="wb-summary-link" onClick={p.onCosts}>Revisar preços e custos <Icon name="fa-arrow-up-right-from-square" /></button>
+    }}><Icon name={tab === 'producao' ? (isDomestic ? 'fa-share-nodes' : 'fa-print') : 'fa-arrow-right'} />{tab === 'producao' ? (isDomestic ? 'Compartilhar lista' : 'Imprimir ou salvar PDF') : (isDomestic ? 'Ir para o preparo' : 'Preparar pedido')}</button>
+    {!isDomestic && <button className="wb-summary-link" onClick={p.onCosts}>Revisar preços e custos <Icon name="fa-arrow-up-right-from-square" /></button>}
   </aside>;
 
   return <div className={`wb no-print ${tab === 'calcular' ? 'has-mobile-dock' : ''}`} data-profile={usageProfile}>
@@ -242,9 +277,9 @@ export default function CalculatorWorkspace(p: Props) {
       </button>
     </div></header>
     <main className="wb-main" id="workspace-content">
-      <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? (usageProfile === 'domestic' ? 'Planeje os lanches e a lista de compras para reunir as pessoas.' : 'Organize o lote, estime o rendimento e acompanhe os custos.') : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? 'Confira as quantidades e combine os detalhes do preparo.' : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
+      <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? (isDomestic ? 'Escolha o blend e a quantidade para o seu churrasco ou jantar.' : 'Organize o lote, estime o rendimento e acompanhe os custos.') : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? (isDomestic ? 'Confira a lista do açougue e acompanhe o passo a passo.' : 'Confira as quantidades e combine os detalhes do preparo.') : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
 
-      {(tab === 'calcular' || (tab === 'producao' && productionView === 'current')) && partialCost &&
+      {!isDomestic && (tab === 'calcular' || (tab === 'producao' && productionView === 'current')) && partialCost &&
         <div className="wb-cost-warning">
           <div role="status"><strong>Custo parcial</strong><p>Preços faltantes em {p.costs.missing.join(', ')}.</p></div>
           <button className="wb-secondary" onClick={p.onCosts}>Cadastrar preços</button>
@@ -317,13 +352,12 @@ export default function CalculatorWorkspace(p: Props) {
             </div>
           </section>
           <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
-          {(usageProfile === 'domestic' ? [
-            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
+          {isDomestic ? (
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />
+          ) : [
             <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
-          ] : [
-            <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
             <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
-          ])}
+          ]}
           <SandwichCosts costs={p.costs} usageProfile={usageProfile} units={p.units} />
           {usageProfile === 'business' && (
             <ServiceShoppingList results={p.results} recipe={p.recipe} onNotify={p.onNotify} />
@@ -356,7 +390,32 @@ export default function CalculatorWorkspace(p: Props) {
           : <div className="wb-empty"><Icon name="fa-magnifying-glass" /><h2>Nenhum blend encontrado</h2><p>Tente buscar um nome, um corte ou um percentual como 20%.</p><button className="wb-secondary" onClick={() => setSearch('')}>Limpar busca</button></div>)}
       </section>}
 
-      {tab === 'producao' && <>
+      {tab === 'producao' && (isDomestic ? (
+        <div className="wb-layout">
+          <div className="wb-form-column">
+            <section className="wb-section">
+              <div className="wb-section-head">
+                <h2>Lista para o açougue</h2>
+                <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
+              </div>
+              <h3 className="wb-order-recipe">{p.recipe.name}</h3>
+              {ingredientList}
+              <div className="wb-production-actions">
+                <button className="wb-primary" onClick={shareDomesticList}><Icon name="fa-share-nodes" />Compartilhar lista</button>
+                <button type="button" className="wb-secondary" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar lista'}</button>
+              </div>
+            </section>
+            <KitchenMode
+              results={p.results}
+              recipe={p.recipe}
+              usageProfile={usageProfile}
+              onNotify={p.onNotify}
+              defaultOpen
+            />
+          </div>
+          {summary}
+        </div>
+      ) : <>
         <div className="wb-production-switch" role="group" aria-label="Visualização de produção">
           <button className="wb-secondary" aria-pressed={productionView === 'current'} onClick={() => setProductionView('current')}>Pedido atual</button>
           <button className="wb-secondary" aria-pressed={productionView === 'history'} onClick={() => setProductionView('history')}>Histórico</button>
@@ -423,7 +482,7 @@ export default function CalculatorWorkspace(p: Props) {
           </div>
           {summary}
         </div>}
-      </>}
+      </>)}
 
       {tab === 'mais' && <section className="wb-more" aria-label="Conteúdo e ferramentas">
         <BackupTools onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
@@ -440,7 +499,7 @@ export default function CalculatorWorkspace(p: Props) {
         </button>
         {[
         { title: 'Meus favoritos', text: 'Volte aos blends que você salvou.', icon: 'fa-heart', action: p.onFavorites },
-        { title: 'Preços e custos', text: 'Atualize os valores dos ingredientes e o preço de venda.', icon: 'fa-coins', action: p.onCosts },
+        ...(!isDomestic ? [{ title: 'Preços e custos', text: 'Atualize os valores dos ingredientes e o preço de venda.', icon: 'fa-coins', action: p.onCosts }] : []),
         { title: 'Dicas de preparo', text: 'Consulte orientações para o seu hambúrguer.', icon: 'fa-lightbulb', action: p.onGuide },
         { title: 'Receitas', text: 'Explore preparos e acompanhamentos.', icon: 'fa-utensils', action: p.onRecipes },
         { title: 'Enciclopédia burger', text: 'História, cuidados e equipamentos.', icon: 'fa-book-open', action: p.onHistory },
@@ -470,7 +529,9 @@ export default function CalculatorWorkspace(p: Props) {
             onClick={() => document.getElementById('lote-resumo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           >
             <strong>{number(p.results.units)} {p.results.units === 1 ? 'disco' : 'discos'} · {weight(p.results.total)}</strong>
-            <span>{partialCost ? `Custo parcial · ${money(p.costs.total)}` : `${money(p.costs.perUnit)}/un. · Total ${money(p.costs.total)}`}</span>
+            <span>{isDomestic
+              ? `${number(p.recipe.unitWeight)} g por disco · Ver resumo`
+              : (partialCost ? `Custo parcial · ${money(p.costs.total)}` : `${money(p.costs.perUnit)}/un. · Total ${money(p.costs.total)}`)}</span>
           </button>
           <button
             type="button"
@@ -480,12 +541,16 @@ export default function CalculatorWorkspace(p: Props) {
               go('producao');
             }}
           >
-            <Icon name="fa-arrow-right" /> Preparar
+            <Icon name="fa-arrow-right" /> {isDomestic ? 'Preparo' : 'Preparar'}
           </button>
         </div>
       </div>
     )}
-    <nav className="wb-nav" aria-label="Navegação principal"><div>{nav.map(item => <a key={item.id} href={`#${item.id}`} aria-current={tab === item.id ? 'page' : undefined}><span><Icon name={item.icon} /></span>{item.label}</a>)}</div></nav>
+    <nav className="wb-nav" aria-label="Navegação principal"><div>{nav.map(item => {
+      const label = item.id === 'producao' && isDomestic ? 'Preparo' : item.label;
+      const icon = item.id === 'producao' && isDomestic ? 'fa-utensils' : item.icon;
+      return <a key={item.id} href={`#${item.id}`} aria-current={tab === item.id ? 'page' : undefined}><span><Icon name={icon} /></span>{label}</a>;
+    })}</div></nav>
     <div className={`wb-notice ${p.notice || p.copied ? 'is-visible' : ''}`} role="status" aria-live="polite">{p.notice || (p.copied ? 'Lista copiada para a área de transferência.' : '')}</div>
   </div>;
 }

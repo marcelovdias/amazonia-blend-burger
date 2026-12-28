@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/casa", "destination": "/index.html" },
+    { "source": "/domestico", "destination": "/index.html" },
+    { "source": "/hamburgueria", "destination": "/index.html" },
+    { "source": "/pro", "destination": "/index.html" }
+  ]
+}
