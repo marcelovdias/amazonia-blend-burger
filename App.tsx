@@ -1024,7 +1024,7 @@ const App: React.FC = () => {
     const burgerSize = BURGER_SIZES.find(s => s.weight === recipe.unitWeight);
     const sizeName = burgerSize ? burgerSize.label : `${recipe.unitWeight}g`;
 
-    let text = `🍔 *MASTER BLEND BURGER - PEDIDO DE PREPARO*\n\n`;
+    let text = `🍔 *AMAZÔNIA BLEND BURGER - PEDIDO DE PREPARO*\n\n`;
     text += `📋 Blend: *${recipe.name}*\n`;
     text += `⚖️ Tamanho: *${sizeName} (${recipe.unitWeight}g)*\n`;
     text += `📦 Quantidade: *${targetUnits} unidades*\n\n`;
@@ -1111,7 +1111,7 @@ const App: React.FC = () => {
       <div className="print-only print-container bg-white text-black font-sans">
         <div className="print-header">
           <div>
-            <h1 className="text-2xl font-black uppercase italic tracking-tighter mb-1">Master Blend Burger</h1>
+            <h1 className="text-2xl font-black uppercase italic tracking-tighter mb-1">Amazônia Blend Burger</h1>
             <div className="flex items-center gap-2">
               <span className="bg-black text-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded">Relatório de Produção</span>
               <span className="text-[10px] font-bold text-stone-500 uppercase tracking-widest">ID: {productionId}</span>

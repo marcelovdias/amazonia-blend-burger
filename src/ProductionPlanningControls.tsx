@@ -12,7 +12,7 @@ export function YieldControls({ value, unitWeight, onChange }: { value: YieldSet
     { key: 'availableKg', label: 'Carne disponível (kg)', max: 100000, help: 'Opcional. Informe o estoque para simular o rendimento.' },
   ];
   const availableUnits = unitWeight > 0 ? Math.floor(value.availableKg * 1000 * (1 - value.lossPercent / 100) / (unitWeight * (1 + value.extraPercent / 100))) : 0;
-  return <details className="wb-section wb-planning">
+  return <details id="yield-planning" className="wb-section wb-planning">
     <summary>Rendimento real e moldagem</summary>
     <p>Informe suas médias para estimar a compra e o custo. Com zero, vale o cálculo nominal.</p>
     <div className="wb-controls">{fields.map(field => <div className="wb-field" key={field.key}>
@@ -45,7 +45,7 @@ export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onAp
   const totals = eventTotals(plan);
   const updateGroup = (id: number, changes: Partial<EventPlan['groups'][number]>) =>
     setPlan(p => ({ ...p, groups: p.groups.map(g => g.id === id ? { ...g, ...changes } : g) }));
-  return <details className="wb-section wb-planning">
+  return <details id="event-planning" className="wb-section wb-planning">
     <summary>Planejar evento</summary>
     <p>Informe os grupos e o consumo esperado. Ao aplicar, a quantidade do lote será atualizada em discos.</p>
     {plan.groups.map((group, index) => <div className="wb-event-group" key={group.id}>

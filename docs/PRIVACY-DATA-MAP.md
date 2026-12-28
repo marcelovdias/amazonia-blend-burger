@@ -1,4 +1,4 @@
-# Mapa de dados — Master Blend Burger 1.1.0
+# Mapa de dados — Amazônia Blend Burger 1.1.0
 
 Responsável confirmado pelo proprietário: Marcelo de Vasconcellos Dias. Contato confirmado: marcelovdias@gmail.com.
 

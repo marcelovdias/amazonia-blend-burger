@@ -102,6 +102,14 @@ export default function CalculatorWorkspace(p: Props) {
     setUsageProfile(next);
     writeStored('burger-master-usage-profile', next);
   };
+  const openPlanning = (id: string) => {
+    const panel = document.getElementById(id);
+    if (panel instanceof HTMLDetailsElement) {
+      panel.open = true;
+      panel.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      panel.querySelector('summary')?.focus({ preventScroll: true });
+    }
+  };
   const [unitsDraft, setUnitsDraft] = useState(String(p.units));
   const [fatDraft, setFatDraft] = useState(String(Math.round(p.recipe.fatRatio * 100)));
   useEffect(() => setUnitsDraft(String(p.units)), [p.units]);
@@ -145,7 +153,7 @@ export default function CalculatorWorkspace(p: Props) {
     ...p.results.meats.map((m, idx) => ({ name: m.name, weight: m.weight, percent: m.ratioInTotal * 100, isFat: false, color: meatColors[idx % meatColors.length] })),
     { name: p.recipe.fatSource ? `Gordura (${p.recipe.fatSource})` : 'Gordura animal', weight: p.results.fat, percent: fat, isFat: true, color: '#e09f3e' },
   ];
-  const title = tab === 'calcular' ? 'Prepare seu blend' : tab === 'blends' ? 'Encontre seu próximo blend' : tab === 'producao' ? 'Seu pedido de produção' : 'Mais do Master Blend';
+  const title = tab === 'calcular' ? (usageProfile === 'domestic' ? 'Seu blend em casa' : 'Sua produção de blends') : tab === 'blends' ? 'Encontre seu próximo blend' : tab === 'producao' ? 'Seu pedido de produção' : 'Mais do Amazônia Blend Burger';
   const blendGroups: BlendGroup[] = tab === 'blends'
     ? (!search && category === FAVORITES_CATEGORY
       ? p.favorites.map((fav, idx) => ({
@@ -167,7 +175,7 @@ export default function CalculatorWorkspace(p: Props) {
   const savedOrder = p.productionOrders.some(order => order.id === p.productionId);
   const share = async () => {
     try {
-      const result = await shareReport(`MASTER BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
+      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
       if (result === 'copied') p.onNotify('Relatório copiado para a área de transferência.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
@@ -220,10 +228,10 @@ export default function CalculatorWorkspace(p: Props) {
     <button className="wb-summary-link" onClick={p.onCosts}>Revisar preços e custos <Icon name="fa-arrow-up-right-from-square" /></button>
   </aside>;
 
-  return <div className={`wb no-print ${tab === 'calcular' ? 'has-mobile-dock' : ''}`}>
+  return <div className={`wb no-print ${tab === 'calcular' ? 'has-mobile-dock' : ''}`} data-profile={usageProfile}>
     <a className="wb-skip" href="#workspace-content">Ir para o conteúdo</a>
     <header className="wb-header"><div className="wb-header-inner">
-      <a className="wb-brand" href="#calcular" aria-label="Master Blend Burger, calculadora"><span className="wb-brand-mark"><Icon name="fa-burger" /></span><span>Master Blend <strong>Burger</strong></span></a>
+      <a className="wb-brand" href="#calcular" aria-label="Amazônia Blend Burger, calculadora"><span className="wb-brand-mark"><Icon name="fa-burger" /></span><span>Amazônia Blend <strong>Burger</strong></span></a>
       <button className="wb-header-favorite" onClick={p.onFavorites} aria-label={p.favoritesCount > 0 ? `Abrir favoritos (${p.favoritesCount} salvos)` : 'Abrir favoritos'}>
         <Icon name="fa-bookmark" />
         <span>Favoritos</span>
@@ -231,7 +239,7 @@ export default function CalculatorWorkspace(p: Props) {
       </button>
     </div></header>
     <main className="wb-main" id="workspace-content">
-      <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? 'Ajuste o lote. Os ingredientes acompanham você.' : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? 'Confira as quantidades e combine os detalhes do preparo.' : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
+      <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? (usageProfile === 'domestic' ? 'Planeje os lanches e a lista de compras para reunir as pessoas.' : 'Organize o lote, estime o rendimento e acompanhe os custos.') : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? 'Confira as quantidades e combine os detalhes do preparo.' : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
 
       {(tab === 'calcular' || (tab === 'producao' && productionView === 'current')) && partialCost &&
         <div className="wb-cost-warning">
@@ -243,12 +251,23 @@ export default function CalculatorWorkspace(p: Props) {
         <div className="wb-form-column">
           <div className="wb-profile-switch" role="group" aria-label="Perfil de uso">
             <button type="button" aria-pressed={usageProfile === 'domestic'} onClick={() => selectProfile('domestic')}>
-              <Icon name="fa-house" /> Doméstico
+              <Icon name="fa-house" /><span><strong>Doméstico</strong><small>Para reunir pessoas</small></span>
             </button>
             <button type="button" aria-pressed={usageProfile === 'business'} onClick={() => selectProfile('business')}>
-              <Icon name="fa-store" /> Hamburgueria
+              <Icon name="fa-store" /><span><strong>Hamburgueria</strong><small>Para produzir e vender</small></span>
             </button>
           </div>
+          <section className="wb-profile-intro" aria-label={usageProfile === 'domestic' ? 'Ferramentas para casa' : 'Ferramentas para hamburgueria'}>
+            <span className="wb-profile-intro-icon"><Icon name={usageProfile === 'domestic' ? 'fa-people-group' : 'fa-chart-line'} /></span>
+            <div><span className="wb-profile-eyebrow">{usageProfile === 'domestic' ? 'MODO DOMÉSTICO' : 'MODO HAMBURGUERIA'}</span>
+              <h2>{usageProfile === 'domestic' ? 'Uma boa reunião começa pelo planejamento' : 'Mais controle da compra à venda'}</h2>
+              <p>{usageProfile === 'domestic' ? 'Calcule por pessoas e acompanhe quanto vai gastar por lanche.' : 'Ajuste perdas, mão de obra e margem para planejar sua operação.'}</p>
+              <div className="wb-profile-actions">
+                <button type="button" onClick={() => openPlanning(usageProfile === 'domestic' ? 'event-planning' : 'yield-planning')}><Icon name={usageProfile === 'domestic' ? 'fa-users' : 'fa-scale-balanced'} />{usageProfile === 'domestic' ? 'Planejar por pessoas' : 'Ajustar rendimento'}</button>
+                <button type="button" onClick={() => openPlanning('sandwich-costs')}><Icon name="fa-calculator" />{usageProfile === 'domestic' ? 'Estimar gasto por lanche' : 'Calcular preço de venda'}</button>
+              </div>
+            </div>
+          </section>
           <section className="wb-section wb-blend-current" aria-labelledby="current-blend">
             <div className="wb-section-head"><h2 id="current-blend">Seu blend</h2><button className="wb-text" onClick={() => go('blends')}>Trocar <Icon name="fa-arrow-right" /></button></div>
             <div className="wb-recipe-row"><span className="wb-recipe-icon"><Icon name="fa-burger" /></span><div><span className="wb-origin">{BLEND_ORIGIN_LABELS[getRecipeOrigin(p.recipe)]}</span><h3>{p.recipe.name}</h3><p>{p.recipe.meats.map(m => m.name).join(' + ')}</p></div><button className={`wb-save ${p.favorite ? 'is-saved' : ''}`} onClick={p.onFavorite} aria-label={p.favorite ? 'Remover blend dos favoritos' : 'Salvar blend nos favoritos'} aria-pressed={p.favorite}><Icon name="fa-heart" /></button></div>
@@ -257,7 +276,7 @@ export default function CalculatorWorkspace(p: Props) {
           <section className="wb-section" aria-labelledby="batch-settings">
             <div className="wb-section-head"><h2 id="batch-settings">Configure o lote</h2><span className="wb-auto"><Icon name="fa-check" />Cálculo automático</span></div>
             <div className="wb-controls">
-              <div className="wb-field"><label htmlFor="batch-units">Quantidade de discos de carne</label><div className="wb-stepper"><button aria-label="Diminuir quantidade" disabled={p.units <= 1} onClick={() => { hapticTick('light'); p.setUnits(value => Math.max(1, value - 1)); }}><Icon name="fa-minus" /></button><input id="batch-units" name="quantity" type="number" inputMode="numeric" min="1" step="1" value={unitsDraft} onChange={event => { setUnitsDraft(event.target.value); const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 1) p.setUnits(value); }} onBlur={() => setUnitsDraft(String(p.units))} /><button aria-label="Aumentar quantidade" onClick={() => { hapticTick('light'); p.setUnits(value => value + 1); }}><Icon name="fa-plus" /></button></div><div className="wb-qty-chips" role="group" aria-label="Somar discos rapidamente">{[10, 20, 50].map(delta => <button key={delta} type="button" onClick={() => { hapticTick('light'); p.setUnits(value => value + delta); }}>+{delta}</button>)}</div></div>
+              <div className="wb-field"><label htmlFor="batch-units">Quantidade de discos de carne</label><div className="wb-stepper"><button aria-label="Diminuir quantidade" disabled={p.units <= 1} onClick={() => { hapticTick('light'); p.setUnits(value => Math.max(1, value - 1)); }}><Icon name="fa-minus" /></button><input id="batch-units" name="quantity" type="number" inputMode="numeric" min="1" step="1" value={unitsDraft} onChange={event => { setUnitsDraft(event.target.value); const value = Number(event.target.value); if (Number.isSafeInteger(value) && value >= 1) p.setUnits(value); }} onBlur={() => setUnitsDraft(String(p.units))} /><button aria-label="Aumentar quantidade" onClick={() => { hapticTick('light'); p.setUnits(value => value + 1); }}><Icon name="fa-plus" /></button></div><div className="wb-qty-chips" role="group" aria-label="Somar discos rapidamente">{(usageProfile === 'domestic' ? [2, 4, 10] : [10, 20, 50]).map(delta => <button key={delta} type="button" onClick={() => { hapticTick('light'); p.setUnits(value => value + delta); }}>+{delta}</button>)}</div></div>
               <div className="wb-field"><label htmlFor="burger-weight">Peso por hambúrguer</label><select id="burger-weight" value={p.recipe.unitWeight} onChange={event => p.setRecipe(recipe => ({ ...recipe, unitWeight: Number(event.target.value) }))}>{!BURGER_SIZES.some(size => size.weight === p.recipe.unitWeight) && <option value={p.recipe.unitWeight}>{p.recipe.unitWeight} g · Personalizado</option>}{BURGER_SIZES.map(size => <option key={size.id} value={size.weight}>{size.weight} g · {size.label}</option>)}</select></div>
             </div>
             <div className="wb-fat-control">
@@ -292,8 +311,13 @@ export default function CalculatorWorkspace(p: Props) {
             </div>
           </section>
           <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
-          <YieldControls value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />
-          <EventPlanner unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />
+          {(usageProfile === 'domestic' ? [
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
+            <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
+          ] : [
+            <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
+          ])}
           <SandwichCosts costs={p.costs} usageProfile={usageProfile} />
         </div>
         {summary}
@@ -411,7 +435,7 @@ export default function CalculatorWorkspace(p: Props) {
             },
           });
         }}><span className="wb-more-icon"><Icon name="fa-trash-can" /></span><span><strong>Apagar dados deste dispositivo</strong><small>Remove os seus dados salvos e restaura os padrões.</small></span><Icon name="fa-chevron-right" /></button>
-        <p className="wb-about">Master Blend Burger · Calculadora técnica<br />Receitas e preferências salvas neste dispositivo.</p></section>}
+        <p className="wb-about">Amazônia Blend Burger · Calculadora técnica<br />Receitas e preferências salvas neste dispositivo.</p></section>}
     </main>
     {tab === 'calcular' && (
       <div className="wb-mobile-dock" aria-label="Resumo rápido do lote">

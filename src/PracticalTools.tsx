@@ -107,7 +107,10 @@ export function SandwichCosts({
   usageProfile: UsageProfile;
 }) {
   const [values, setValues] = useState<Record<string, number>>(readInitialSandwichCosts);
-  const [margin, setMargin] = useState(60);
+  const [margin, setMargin] = useState(() => {
+    const saved = readStored('burger-master-desired-margin', 60);
+    return Number.isFinite(saved) ? Math.max(0, Math.min(95, saved)) : 60;
+  });
 
   const visibleItems =
     usageProfile === 'domestic'
@@ -119,7 +122,7 @@ export function SandwichCosts({
   const isBusiness = usageProfile === 'business';
 
   return (
-    <details className="wb-section wb-planning">
+    <details id="sandwich-costs" className="wb-section wb-planning">
       <summary>{isBusiness ? 'Custo do lanche completo' : 'Custo estimado por lanche'}</summary>
       <p>
         {isBusiness
@@ -154,7 +157,11 @@ export function SandwichCosts({
             min="0"
             max="95"
             value={margin}
-            onChange={e => setMargin(Math.max(0, Math.min(95, Number(e.target.value) || 0)))}
+            onChange={e => {
+              const next = Math.max(0, Math.min(95, Number(e.target.value) || 0));
+              setMargin(next);
+              writeStored('burger-master-desired-margin', next);
+            }}
           />
         </div>
       )}

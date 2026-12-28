@@ -1,4 +1,4 @@
-# Master Blend Burger
+# Amazônia Blend Burger
 
 Calculadora de blends, custos e produção de hambúrgueres em React + Vite, com versão Android em Capacitor.
 

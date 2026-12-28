@@ -1,4 +1,4 @@
-# Master Blend Burger — interface adaptativa
+# Amazônia Blend Burger — interface adaptativa
 
 Modo de uso: Operate. Identidade existente preservada: Montserrat local, laranja para ações e seleção, superfícies claras e texto em carvão. Resumo com superfície verde escura e ação de preparo em tom claro.
 

@@ -15,7 +15,7 @@ public class ReportPrinterPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             try {
                 PrintManager manager = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
-                manager.print("Master Blend Burger - Pedido",
+                manager.print("Amazônia Blend Burger - Pedido",
                     getBridge().getWebView().createPrintDocumentAdapter("Pedido"),
                     new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A5).build());
                 call.resolve();
