@@ -192,6 +192,12 @@
   .wb-nav a { min-height: 72px; }
   .wb-nav a span { width: 48px; }
 }
+/* Spread the navigation across the available rail, while keeping short screens scrollable. */
+@media (min-width: 840px) and (min-height: 481px) {
+  .wb-nav { overflow-y: auto; padding-top: max(88px, env(safe-area-inset-top, 0px)); padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+  .wb-nav > div { height: 100%; min-height: 320px; justify-content: space-evenly; gap: 0; }
+  .wb-nav a { flex: 0 0 auto; width: 100%; }
+}
 @media (max-width: 800px) {
   .wb-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .wb-summary { position: static; }

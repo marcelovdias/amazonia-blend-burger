@@ -49,7 +49,7 @@ const nav = [
   { id: 'calcular', label: 'Calcular', icon: 'fa-calculator' },
   { id: 'blends', label: 'Blends', icon: 'fa-layer-group' },
   { id: 'producao', label: 'Produção', icon: 'fa-clipboard-list' },
-  { id: 'mais', label: 'Mais', icon: 'fa-ellipsis' },
+  { id: 'mais', label: 'Mais', icon: 'fa-table-cells-large' },
 ] as const;
 const readTab = (): Tab => nav.find(item => `#${item.id}` === window.location.hash)?.id
   || nav.find(item => item.id === readStored('burger-master-active-tab', 'calcular'))?.id || 'calcular';
