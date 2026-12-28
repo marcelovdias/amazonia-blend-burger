@@ -261,14 +261,17 @@ export default function CalculatorWorkspace(p: Props) {
             </button>
           </div>
           <section className="wb-profile-intro" aria-label={usageProfile === 'domestic' ? 'Ferramentas para casa' : 'Ferramentas para hamburgueria'}>
-            <span className="wb-profile-intro-icon"><Icon name={usageProfile === 'domestic' ? 'fa-people-group' : 'fa-chart-line'} /></span>
-            <div><span className="wb-profile-eyebrow">{usageProfile === 'domestic' ? 'MODO DOMÉSTICO' : 'MODO HAMBURGUERIA'}</span>
-              <h2>{usageProfile === 'domestic' ? 'Uma boa reunião começa pelo planejamento' : 'Mais controle da compra à venda'}</h2>
-              <p>{usageProfile === 'domestic' ? 'Calcule por pessoas e acompanhe quanto vai gastar por lanche.' : 'Ajuste perdas, mão de obra e margem para planejar sua operação.'}</p>
-              <div className="wb-profile-actions">
-                <button type="button" onClick={() => openPlanning(usageProfile === 'domestic' ? 'event-planning' : 'yield-planning')}><Icon name={usageProfile === 'domestic' ? 'fa-users' : 'fa-scale-balanced'} />{usageProfile === 'domestic' ? 'Planejar por pessoas' : 'Ajustar rendimento'}</button>
-                <button type="button" onClick={() => openPlanning('sandwich-costs')}><Icon name="fa-calculator" />{usageProfile === 'domestic' ? 'Estimar gasto por lanche' : 'Calcular preço de venda'}</button>
+            <div className="wb-profile-intro-head">
+              <span className="wb-profile-intro-icon"><Icon name={usageProfile === 'domestic' ? 'fa-people-group' : 'fa-chart-line'} /></span>
+              <div>
+                <span className="wb-profile-eyebrow">{usageProfile === 'domestic' ? 'MODO DOMÉSTICO' : 'MODO HAMBURGUERIA'}</span>
+                <h2>{usageProfile === 'domestic' ? 'Uma boa reunião começa pelo planejamento' : 'Mais controle da compra à venda'}</h2>
+                <p>{usageProfile === 'domestic' ? 'Calcule por pessoas e acompanhe quanto vai gastar por lanche.' : 'Ajuste perdas, mão de obra e margem para planejar sua operação.'}</p>
               </div>
+            </div>
+            <div className="wb-profile-actions">
+              <button type="button" onClick={() => openPlanning(usageProfile === 'domestic' ? 'event-planning' : 'yield-planning')}><Icon name={usageProfile === 'domestic' ? 'fa-users' : 'fa-scale-balanced'} /><span>{usageProfile === 'domestic' ? 'Planejar por pessoas' : 'Ajustar rendimento'}</span></button>
+              <button type="button" onClick={() => openPlanning('sandwich-costs')}><Icon name="fa-calculator" /><span>{usageProfile === 'domestic' ? 'Estimar gasto por lanche' : 'Calcular preço de venda'}</span></button>
             </div>
           </section>
           <section className="wb-section wb-blend-current" aria-labelledby="current-blend">

@@ -2,8 +2,9 @@
 
 ## Comportamento implementado
 
-- Activity redimensionável, sem orientação fixa e com ajuste ao teclado.
-- Configurações de tamanho, orientação e layout são tratadas pela Activity do Capacitor sem recriar a interface a cada mudança.
+- Activity redimensionável (`android:resizeableActivity="true"` na Activity e na `<application>`), sem orientação fixa, com ajuste ao teclado e gesto de voltar preditivo (`android:enableOnBackInvokedCallback="true"`).
+- Configurações de tamanho, orientação, layout e escala de fonte (`fontScale`) são tratadas pela Activity do Capacitor sem recriar a interface a cada mudança entre tela externa e interna.
+- Suporte às media queries padrão **CSS Viewport Segments** (`horizontal-viewport-segments: 2` e `vertical-viewport-segments: 2`) para alinhar formulário e resumo em segmentos separados e desativar `position: sticky` em modo mesa/tabletop.
 - AndroidX WindowManager 1.5.1 acompanha a dobradiça enquanto a Activity está visível. Quando a dobra separa a tela ou tem uma área oclusa, o WebView fica no maior painel desobstruído, com margem de 8 dp junto à dobra. Em empate, usa o painel esquerdo ou superior. Ao abrir completamente uma tela sem separação, volta à área disponível inteira.
 - Essa estratégia protege campos, menus, política de privacidade e janelas auxiliares de uma dobradiça. Não implementa duas superfícies independentes em cada metade da tela.
 - Navegação inferior em janelas compactas; navegação lateral nas ampliadas e nas janelas largas com pouca altura. Resumo em uma coluna quando não há espaço suficiente para duas.
