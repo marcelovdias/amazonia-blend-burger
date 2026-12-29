@@ -463,6 +463,14 @@ const SERVICE_KIT_ITEMS: ReadonlyArray<ServiceKitItem> = [
 ];
 
 const SERVICE_KIT_KEY = 'burger-master-service-kit-v1';
+const PACKAGE_SIZE_KEY = 'burger-master-package-size-g';
+const PACKAGE_SIZE_OPTIONS = [
+  { value: 0, label: 'Peso exato (sem arredondar)' },
+  { value: 500, label: 'Embalagens de 500 g' },
+  { value: 1000, label: 'Embalagens de 1 kg' },
+  { value: 2000, label: 'Peças/pacotes de 2 kg' },
+  { value: 5000, label: 'Peças/pacotes de 5 kg' },
+] as const;
 
 function readInitialServiceKit(): Record<string, number> {
   const saved = readStored<Record<string, number> | null>(SERVICE_KIT_KEY, null);
@@ -484,11 +492,24 @@ export function ServiceShoppingList({
   onNotify(message: string): void;
 }) {
   const [kit, setKit] = useState<Record<string, number>>(readInitialServiceKit);
+  const [packageSizeG, setPackageSizeG] = useState<number>(() => {
+    const saved = readStored(PACKAGE_SIZE_KEY, 0);
+    return Number.isFinite(saved) && saved >= 0 ? saved : 0;
+  });
 
   const fmtWeight = (grams: number) =>
     grams >= 1000
       ? `${(grams / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`
       : `${grams.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} g`;
+
+  const formatWithPackage = (grams: number) => {
+    if (packageSizeG <= 0 || grams <= 0) return fmtWeight(grams);
+    const packs = Math.ceil(grams / packageSizeG);
+    const leftover = packs * packageSizeG - grams;
+    const packLabel = packs === 1 ? 'emb.' : 'emb.';
+    const base = `${fmtWeight(grams)} → ${packs} ${packLabel} de ${fmtWeight(packageSizeG)}`;
+    return leftover > 1 ? `${base} (sobra ${fmtWeight(leftover)})` : base;
+  };
 
   const kitLines = SERVICE_KIT_ITEMS.map(item => {
     const perBurger = Math.max(0, Number(kit[item.key]) || 0);
@@ -507,10 +528,11 @@ export function ServiceShoppingList({
     const text = [
       `LISTA DE COMPRAS DO SERVIÇO — ${recipe.name}`,
       `Lote: ${results.units} lanches (${recipe.unitWeight} g/disco)`,
+      ...(packageSizeG > 0 ? [`Embalagem base: ${fmtWeight(packageSizeG)} (arredondado para cima)`] : []),
       '',
       'CARNES E GORDURA:',
-      ...results.meats.map(m => `- ${m.name}: ${fmtWeight(m.weight)}`),
-      `- ${fatLabel}: ${fmtWeight(results.fat)}`,
+      ...results.meats.map(m => `- ${m.name}: ${formatWithPackage(m.weight)}`),
+      `- ${fatLabel}: ${formatWithPackage(results.fat)}`,
       ...(activeKitLines.length
         ? ['', 'INSUMOS E EMBALAGENS:', ...activeKitLines.map(line => `- ${line.label}: ${line.formatted}`)]
         : []),
@@ -531,6 +553,24 @@ export function ServiceShoppingList({
     <details id="service-shopping" className="wb-section wb-planning">
       <summary>Lista de compras completa do serviço</summary>
       <p>Defina a quantidade por lanche para consolidar carnes, insumos e embalagens do lote atual ({results.units} un.).</p>
+      <div className="wb-field">
+        <label htmlFor="shopping-package-size">Arredondamento de compra (carnes e gordura)</label>
+        <select
+          id="shopping-package-size"
+          value={packageSizeG}
+          onChange={e => {
+            const next = Number(e.target.value) || 0;
+            setPackageSizeG(next);
+            writeStored(PACKAGE_SIZE_KEY, next);
+          }}
+        >
+          {PACKAGE_SIZE_OPTIONS.map(option => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="wb-controls">
         {SERVICE_KIT_ITEMS.map(item => (
           <div className="wb-field" key={item.key}>
@@ -557,12 +597,12 @@ export function ServiceShoppingList({
           {results.meats.map((m, idx) => (
             <li key={`shop-meat-${idx}`}>
               <span>{m.name}</span>
-              <strong>{fmtWeight(m.weight)}</strong>
+              <strong>{formatWithPackage(m.weight)}</strong>
             </li>
           ))}
           <li>
             <span>{fatLabel}</span>
-            <strong>{fmtWeight(results.fat)}</strong>
+            <strong>{formatWithPackage(results.fat)}</strong>
           </li>
           {activeKitLines.map(line => (
             <li key={`shop-kit-${line.key}`}>

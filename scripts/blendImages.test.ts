@@ -9,8 +9,7 @@ const BLENDS_ASSET_DIR = path.resolve(import.meta.dirname, '..', 'src', 'assets'
 
 test('every blend photo asset exists and is larger than 5 KB', () => {
   for (const key of BLEND_PHOTO_KEYS) {
-    const extension = key.endsWith('-new') ? 'webp' : 'jpg';
-    const filePath = path.join(BLENDS_ASSET_DIR, `${key}.${extension}`);
+    const filePath = path.join(BLENDS_ASSET_DIR, `${key}.webp`);
     assert.ok(fs.existsSync(filePath), `Missing image asset: ${filePath}`);
     const stat = fs.statSync(filePath);
     assert.ok(stat.size > 5 * 1024, `Image asset too small (${stat.size} bytes): ${key}`);

@@ -1218,3 +1218,204 @@
     border-color: #3b2e26;
   }
 }
+
+/* Vitrine CSS 3D leve (estilo arquivo em arco, sem WebGL) */
+.wb-shelf-section {
+  background: #fff;
+  border: 1px solid var(--wb-line, #e3d8ce);
+  border-radius: 18px;
+  padding: 18px 16px 20px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.wb-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.wb-shelf-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #b43c14;
+  text-transform: uppercase;
+}
+
+.wb-shelf-head h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #2c1e16;
+}
+
+.wb-shelf-viewport {
+  position: relative;
+  height: 276px;
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  touch-action: pan-y;
+  user-select: none;
+  margin-top: 6px;
+}
+
+.wb-shelf-floor {
+  position: absolute;
+  bottom: 14px;
+  width: min(92%, 680px);
+  height: 44px;
+  background: radial-gradient(50% 50% at 50% 45%, rgba(44, 30, 22, 0.24), rgba(44, 30, 22, 0.06) 58%, transparent 78%);
+  pointer-events: none;
+}
+
+.wb-shelf-stage {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.wb-shelf-card {
+  position: absolute;
+  left: -96px;
+  top: -116px;
+  width: 192px;
+  height: 232px;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(44, 30, 22, 0.18);
+  background: #2c1e16;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.48s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+  box-shadow: 0 18px 34px -18px rgba(44, 30, 22, 0.55);
+}
+
+.wb-shelf-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #1a120d;
+  opacity: var(--wb-shade, 0);
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+
+.wb-shelf-card.is-active {
+  border-color: #d9381e;
+  box-shadow: 0 28px 46px -18px rgba(44, 30, 22, 0.62);
+}
+
+.wb-shelf-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wb-shelf-card-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 26px 12px 10px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(20, 14, 10, 0) 0%, rgba(20, 14, 10, 0.86) 72%);
+  pointer-events: none;
+}
+
+.wb-shelf-card-label strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.wb-shelf-card-label small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f6bd7d;
+  margin-top: 2px;
+}
+
+.wb-shelf-caption {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.wb-shelf-arrow {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1px solid #d5c6b8;
+  background: #faf7f2;
+  color: #2c1e16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.wb-shelf-arrow:hover {
+  background: #d9381e;
+  border-color: #d9381e;
+  color: #fff;
+}
+
+.wb-shelf-meta h3 {
+  margin: 6px 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #2c1e16;
+}
+
+.wb-shelf-meta p {
+  margin: 0;
+  font-size: 13px;
+  color: #61554c;
+  line-height: 1.4;
+}
+
+.wb-shelf-cta {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.wb-shelf-counter {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c6d62;
+}
+
+@media (max-width: 600px) {
+  .wb-shelf-viewport { height: 244px; }
+  .wb-shelf-card {
+    left: -82px;
+    top: -102px;
+    width: 164px;
+    height: 204px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-shelf-card,
+  .wb-shelf-card::after,
+  .wb-shelf-arrow {
+    transition: none;
+  }
+}

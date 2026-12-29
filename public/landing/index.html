@@ -1,0 +1,826 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Amazônia Blend Burger — Blends calculados camada por camada</title>
+  <meta name="description" content="Calculadora técnica de blends para hamburgueria e uso doméstico. 100% offline, cálculo de rendimento real, custos, CMV e pedidos prontos para o açougue." />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #110E09;
+      color: #F6EEDC;
+      font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    :root {
+      --bg: #110E09;
+      --surface: #1A1510;
+      --ink: #F6EEDC;
+      --muted: rgba(246, 238, 220, 0.72);
+      --accent: #F08A24;
+      --accent-strong: #D9381E;
+      --green: #1f3b2c;
+      --line: rgba(246, 238, 220, 0.22);
+      --u: min(calc(100vw / 1440), calc(100vh / 810));
+    }
+
+    * { box-sizing: border-box; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* Fixed transparent navigation */
+    #nav {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 30;
+      height: 68px;
+      padding: 0 clamp(18px, 3.2vw, 44px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(180deg, rgba(17, 14, 9, 0.88) 0%, rgba(17, 14, 9, 0) 100%);
+      pointer-events: none;
+    }
+
+    #nav a, #nav button { pointer-events: auto; }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand svg {
+      width: 14px;
+      height: 18px;
+      fill: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-left: auto;
+    }
+
+    .nav-links a {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-links a:hover { opacity: 1; color: var(--accent); }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      background: transparent;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.22s ease, color 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: var(--accent);
+      color: #17130F;
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.solid {
+      background: var(--accent);
+      color: #17130F;
+      border-color: var(--accent);
+      height: 50px;
+      padding: 0 28px;
+    }
+
+    .pill-btn.solid:hover {
+      background: #f7a048;
+      border-color: #f7a048;
+    }
+
+    /* Sticky scroll story */
+    #story {
+      position: relative;
+      height: 460vh;
+    }
+
+    #stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      background:
+        radial-gradient(60% 55% at 50% 52%, rgba(217, 56, 30, 0.18) 0%, rgba(240, 138, 36, 0.06) 45%, rgba(17, 14, 9, 0) 75%),
+        var(--bg);
+    }
+
+    .layer-ui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 76px clamp(20px, 4vw, 60px) 52px;
+      will-change: opacity, transform;
+    }
+
+    .layer-ui a, .layer-ui button { pointer-events: auto; }
+
+    /* Shared editorial typography */
+    .eyebrow {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.03;
+      color: var(--ink);
+    }
+
+    h1 { font-size: clamp(32px, 4.4vw, 60px); }
+    h2 { font-size: clamp(28px, 3.8vw, 52px); }
+
+    .body-copy {
+      margin: 16px 0 0;
+      font-size: clamp(14px, 1.25vw, 17px);
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Section 1 layout */
+    .s1-grid {
+      width: min(1240px, 100%);
+      display: grid;
+      grid-template-columns: 1fr minmax(260px, 360px) 1fr;
+      align-items: center;
+      gap: clamp(18px, 3vw, 44px);
+    }
+
+    .s1-left .pill-btn { margin-top: 26px; }
+
+    .s1-center {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4 / 5;
+    }
+
+    .hero-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 26px;
+      border: 1px solid rgba(240, 138, 36, 0.28);
+      box-shadow: 0 36px 80px -24px rgba(0, 0, 0, 0.85), 0 0 60px rgba(217, 56, 30, 0.2);
+      transform-origin: center;
+      will-change: transform;
+    }
+
+    .s1-badge {
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: var(--ink);
+      border: 1px solid rgba(246, 238, 220, 0.2);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .s1-right {
+      text-align: left;
+    }
+
+    /* Section 2 — Exploded burger photography */
+    .s2-wrap {
+      width: min(1120px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(14px, 2.5vh, 24px);
+    }
+
+    .burger-stage-photo {
+      position: relative;
+      height: clamp(320px, 60vh, 520px);
+      aspect-ratio: 3 / 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    .burger-stage-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 18px;
+      filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.72));
+      -webkit-mask-image: radial-gradient(62% 58% at 50% 50%, #000 62%, transparent 100%);
+      mask-image: radial-gradient(62% 58% at 50% 50%, #000 62%, transparent 100%);
+    }
+
+    .photo-callout {
+      position: absolute;
+      left: 82%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .photo-callout .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(240, 138, 36, 0.25);
+      flex-shrink: 0;
+    }
+
+    .photo-callout .leader {
+      display: block;
+      width: clamp(32px, 6vw, 72px);
+      height: 1.5px;
+      background: linear-gradient(90deg, var(--accent), rgba(246, 238, 220, 0.85));
+      transform-origin: left;
+    }
+
+    .photo-callout .txt {
+      text-align: left;
+    }
+
+    .photo-callout strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .photo-callout small {
+      display: block;
+      font-size: 11px;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Section 3 — 6-blend lineup */
+    .s3-wrap {
+      width: min(1240px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(18px, 3vh, 28px);
+    }
+
+    .s3-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .s3-italic {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: clamp(18px, 2vw, 24px);
+      color: var(--accent);
+      margin: 6px 0 0;
+    }
+
+    .lineup-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .lineup-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(246, 238, 220, 0.12);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .lineup-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(240, 138, 36, 0.65);
+    }
+
+    .lineup-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lineup-card div {
+      padding: 10px 12px 12px;
+      text-align: center;
+    }
+
+    .lineup-card strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .lineup-card span {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Slider dashes */
+    #dash {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      gap: 12px;
+    }
+
+    #dash button {
+      width: 42px;
+      height: 18px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      display: grid;
+      align-items: center;
+    }
+
+    #dash button::before {
+      content: "";
+      display: block;
+      height: 2.5px;
+      width: 100%;
+      background: rgba(246, 238, 220, 0.5);
+      transition: background 0.3s ease;
+    }
+
+    #dash button[aria-current="true"]::before {
+      background: var(--accent);
+    }
+
+    /* Features footer band */
+    .features-band {
+      position: relative;
+      z-index: 20;
+      background: #17120D;
+      border-top: 1px solid rgba(246, 238, 220, 0.1);
+      padding: clamp(56px, 8vw, 96px) clamp(20px, 4vw, 60px);
+    }
+
+    .features-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-top: 32px;
+    }
+
+    .feature-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(246, 238, 220, 0.12);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .footer-cta {
+      margin-top: 44px;
+      padding: 28px;
+      border-radius: 20px;
+      background: var(--green);
+      border: 1px solid rgba(246, 238, 220, 0.18);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-cta h3 { margin: 0; font-size: 20px; color: var(--ink); }
+    .footer-cta p { margin: 4px 0 0; font-size: 13px; color: rgba(246, 238, 220, 0.85); }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .s1-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 18px;
+      }
+      .s1-center {
+        max-width: 240px;
+        margin: 0 auto;
+        order: -1;
+      }
+      .s1-right { text-align: center; }
+      .lineup-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .photo-callout { display: none; }
+      .burger-stage-photo { height: clamp(260px, 48vh, 380px); }
+      .mobile-layer-legend {
+        display: flex !important;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .lineup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .mobile-layer-legend {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .mobile-layer-legend span {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      border: 1px solid rgba(240, 138, 36, 0.45);
+      border-radius: 999px;
+      padding: 5px 10px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #story { height: auto; }
+      #stage { position: relative; height: auto; overflow: visible; }
+      .layer-ui { position: relative; opacity: 1 !important; transform: none !important; padding: 64px 20px; }
+      .photo-callout { opacity: 1 !important; transform: translateY(-50%) !important; }
+      .burger-stage-photo { transform: none !important; }
+      #dash { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header id="nav">
+    <a class="brand" href="#topo">
+      <svg viewBox="0 0 12 16" aria-hidden="true">
+        <path d="M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z" />
+      </svg>
+      Amazônia Blend Burger
+    </a>
+    <nav class="nav-links" aria-label="Seções">
+      <a href="#topo" data-jump="0">O Blend</a>
+      <a href="#camadas" data-jump="0.45">Camadas</a>
+      <a href="#catalogo" data-jump="0.92">Catálogo</a>
+      <a href="#recursos">Recursos</a>
+    </nav>
+    <a class="pill-btn" href="../">Abrir app</a>
+  </header>
+
+  <main id="topo">
+    <section id="story" aria-label="Apresentação interativa do Amazônia Blend Burger">
+      <div id="stage">
+        <!-- Seção 1: O Blend -->
+        <div class="layer-ui" id="u1">
+          <div class="s1-grid">
+            <div class="s1-left">
+              <span class="eyebrow">Seção 1 — O Blend</span>
+              <h1>Blends,<br />calculados<br />no ponto.</h1>
+              <a class="pill-btn" href="../">
+                Abrir calculadora
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+
+            <div class="s1-center">
+              <img
+                id="heroPhoto"
+                class="hero-photo"
+                src="./assets/smash-oklahoma.webp"
+                alt="Hambúrguer smash artesanal com crosta dourada e queijo derretido"
+              />
+              <span class="s1-badge">100% offline · PWA &amp; Android</span>
+            </div>
+
+            <div class="s1-right">
+              <h2>Precisão<br />de cozinha.</h2>
+              <p class="body-copy">
+                Defina cortes, gordura adicionada, perdas de manipulação e embalagens de compra.
+                Gere custo real, CMV e lista pronta para o açougue em segundos.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 2: Camadas -->
+        <div class="layer-ui" id="u2" style="opacity:0">
+          <div class="s2-wrap" id="camadas">
+            <div>
+              <span class="eyebrow">Seção 2 — A Construção</span>
+              <h2>Sabor em cada camada.</h2>
+            </div>
+
+            <div class="burger-stage-photo" id="explodedStage">
+              <img
+                src="./assets/exploded-burger.webp"
+                alt="Hambúrguer artesanal explodido em cinco camadas: pão brioche, molho da casa, queijo cheddar derretido, disco smash caramelizado e base tostada"
+                loading="eager"
+                decoding="async"
+              />
+              <div class="photo-callout" style="top: 17%" data-order="0">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="leader" aria-hidden="true"></span>
+                <div class="txt"><strong>Pão brioche</strong><small>selado na manteiga</small></div>
+              </div>
+              <div class="photo-callout" style="top: 35%" data-order="1">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="leader" aria-hidden="true"></span>
+                <div class="txt"><strong>Molho da casa</strong><small>emulsão equilibrada</small></div>
+              </div>
+              <div class="photo-callout" style="top: 49%" data-order="2">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="leader" aria-hidden="true"></span>
+                <div class="txt"><strong>Queijo fundido</strong><small>ponto certo na chapa</small></div>
+              </div>
+              <div class="photo-callout" style="top: 66%" data-order="3">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="leader" aria-hidden="true"></span>
+                <div class="txt"><strong>Blend 20–25%</strong><small>gordura adicionada ao lote</small></div>
+              </div>
+              <div class="photo-callout" style="top: 84%" data-order="4">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="leader" aria-hidden="true"></span>
+                <div class="txt"><strong>Base estruturada</strong><small>suporta sucos e crosta</small></div>
+              </div>
+            </div>
+
+            <div class="mobile-layer-legend" aria-label="Camadas do hambúrguer">
+              <span>Pão brioche</span>
+              <span>Molho da casa</span>
+              <span>Queijo fundido</span>
+              <span>Blend 20–25%</span>
+              <span>Base</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 3: Linha completa -->
+        <div class="layer-ui" id="u3" style="opacity:0">
+          <div class="s3-wrap" id="catalogo">
+            <div class="s3-head">
+              <div>
+                <span class="eyebrow">Seção 3 — A Biblioteca</span>
+                <h2>Um blend para cada estilo.</h2>
+                <p class="s3-italic">Mais de 55 combinações com fotos otimizadas em WebP.</p>
+              </div>
+              <a class="pill-btn solid" href="../#blends">
+                Explorar biblioteca
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+
+            <div class="lineup-grid">
+              <article class="lineup-card">
+                <img src="./assets/smash-oklahoma.webp" alt="Ultra Smash" />
+                <div><strong>Smash</strong><span>20% gordura</span></div>
+              </article>
+              <article class="lineup-card">
+                <img src="./assets/x-bacon-chapa.webp" alt="X-Bacon de Chapa" />
+                <div><strong>Bacon</strong><span>25% gordura</span></div>
+              </article>
+              <article class="lineup-card">
+                <img src="./assets/dry-aged.webp" alt="Dry Aged Burger" />
+                <div><strong>Dry Aged</strong><span>20% gordura</span></div>
+              </article>
+              <article class="lineup-card">
+                <img src="./assets/wagyu-prime.webp" alt="Wagyu Prime" />
+                <div><strong>Wagyu</strong><span>22% gordura</span></div>
+              </article>
+              <article class="lineup-card">
+                <img src="./assets/smash-picles.webp" alt="Smash Picles" />
+                <div><strong>Picles</strong><span>20% gordura</span></div>
+              </article>
+              <article class="lineup-card">
+                <img src="./assets/churrasco-rustico.webp" alt="Churrasco Rústico" />
+                <div><strong>Braseiro</strong><span>25% gordura</span></div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="dash" aria-label="Progresso da história">
+      <button type="button" aria-label="Ir para seção 1" aria-current="true" data-jump="0"></button>
+      <button type="button" aria-label="Ir para seção 2" aria-current="false" data-jump="0.45"></button>
+      <button type="button" aria-label="Ir para seção 3" aria-current="false" data-jump="0.95"></button>
+    </div>
+
+    <section class="features-band" id="recursos">
+      <div class="features-inner">
+        <span class="eyebrow">Feito para uso real</span>
+        <h2>Leve no bolso. Preciso na bancada.</h2>
+        <div class="features-grid">
+          <div class="feature-card">
+            <h3>Rendimento real</h3>
+            <p>Ajuste perda de manipulação, sobrepeso médio e mão de obra por kg sem complicar o cálculo nominal.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Embalagens e açougue</h3>
+            <p>Arredonde automaticamente para pacotes de 500 g, 1 kg, 2 kg ou 5 kg e veja a sobra estimada.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Custos, CMV e delivery</h3>
+            <p>Simule pão, queijo, embalagem, taxa de cartão e aplicativos para encontrar o preço ideal por canal.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Offline e backup JSON</h3>
+            <p>Sem conta, sem anúncios e sem rastreamento. Exporte e restaure favoritos, preços e histórico entre aparelhos.</p>
+          </div>
+        </div>
+
+        <div class="footer-cta">
+          <div>
+            <h3>Pronto para calcular seu próximo lote?</h3>
+            <p>Abra a calculadora direto no navegador ou instale como PWA / APK Android.</p>
+          </div>
+          <a class="pill-btn solid" href="../">
+            Abrir Amazônia Blend Burger
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const story = document.getElementById('story');
+      const u1 = document.getElementById('u1');
+      const u2 = document.getElementById('u2');
+      const u3 = document.getElementById('u3');
+      const heroPhoto = document.getElementById('heroPhoto');
+      const explodedStage = document.getElementById('explodedStage');
+      const callouts = [...document.querySelectorAll('.photo-callout')];
+      const dashes = [...document.querySelectorAll('#dash button')];
+
+      const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+      const range = (v, a, b) => clamp((v - a) / (b - a));
+      const smooth = t => t * t * (3 - 2 * t);
+
+      let targetProgress = 0;
+      let currentProgress = 0;
+
+      const updateTarget = () => {
+        const max = Math.max(1, story.offsetHeight - window.innerHeight);
+        targetProgress = clamp(window.scrollY / max);
+      };
+
+      const render = () => {
+        if (reduced) return;
+        currentProgress += (targetProgress - currentProgress) * 0.1;
+        const s = currentProgress;
+
+        // Section 1: visible 0..0.32
+        const o1 = 1 - smooth(range(s, 0.2, 0.34));
+        u1.style.opacity = o1.toFixed(3);
+        u1.style.transform = `translate3d(0, ${(-s * 120).toFixed(1)}px, 0)`;
+        u1.style.visibility = o1 < 0.01 ? 'hidden' : 'visible';
+        heroPhoto.style.transform = `scale(${(1 + s * 0.22).toFixed(3)}) rotate(${(-s * 4).toFixed(2)}deg)`;
+
+        // Section 2: exploded layers 0.24..0.76
+        const enter2 = smooth(range(s, 0.24, 0.36));
+        const exit2 = smooth(range(s, 0.64, 0.76));
+        const o2 = enter2 * (1 - exit2);
+        const reveal2 = smooth(range(s, 0.3, 0.56));
+        u2.style.opacity = o2.toFixed(3);
+        u2.style.visibility = o2 < 0.01 ? 'hidden' : 'visible';
+
+        if (explodedStage) {
+          const scale2 = 0.88 + enter2 * 0.14 - exit2 * 0.1;
+          const lift2 = (1 - enter2) * 24 - exit2 * 24;
+          explodedStage.style.transform = `translate3d(0, ${lift2.toFixed(1)}px, 0) scale(${scale2.toFixed(3)})`;
+        }
+
+        callouts.forEach(node => {
+          const idx = Number(node.dataset.order || 0);
+          const start = 0.08 * idx;
+          const p = smooth(range(reveal2, start, start + 0.45));
+          node.style.opacity = p.toFixed(3);
+          node.style.transform = `translate3d(${((1 - p) * 18).toFixed(1)}px, -50%, 0)`;
+        });
+
+        // Section 3: lineup 0.68..1.0
+        const o3 = smooth(range(s, 0.68, 0.84));
+        u3.style.opacity = o3.toFixed(3);
+        u3.style.transform = `translate3d(0, ${((1 - o3) * 38).toFixed(1)}px, 0)`;
+        u3.style.visibility = o3 < 0.01 ? 'hidden' : 'visible';
+
+        const active = s < 0.32 ? 0 : s < 0.68 ? 1 : 2;
+        dashes.forEach((btn, idx) => btn.setAttribute('aria-current', idx === active ? 'true' : 'false'));
+
+        requestAnimationFrame(render);
+      };
+
+      document.querySelectorAll('[data-jump]').forEach(el => {
+        el.addEventListener('click', event => {
+          if (reduced) return;
+          event.preventDefault();
+          const frac = Number(el.getAttribute('data-jump') || 0);
+          const max = Math.max(1, story.offsetHeight - window.innerHeight);
+          window.scrollTo({ top: frac * max, behavior: 'smooth' });
+        });
+      });
+
+      window.addEventListener('scroll', updateTarget, { passive: true });
+      window.addEventListener('resize', updateTarget);
+      updateTarget();
+      if (!reduced) requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>

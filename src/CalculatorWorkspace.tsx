@@ -5,6 +5,7 @@ import { BLEND_ORIGIN_LABELS, getRecipeOrigin, LOCAL_BLENDS } from './data/blend
 import { findBlendGroups, type BlendGroup } from './data/blendLibrary';
 import { getBlendImage } from './data/blendImages';
 import { shareReport, hapticTick } from './native';
+import { formatButcherReport } from './butcherReport';
 import './workspace.css';
 import { clearAppData, readStored, writeStored } from './storage';
 import { usePersistentText } from './usePersistentText';
@@ -15,6 +16,7 @@ import type { ProductionOrder } from './productionOrders';
 import ProductionHistory from './ProductionHistory';
 import { BackupTools, KitchenMode, SandwichCosts, ServiceShoppingList, type UsageProfile } from './PracticalTools';
 import { BlendComparison } from './BlendComparison';
+import { BlendShelf3D } from './BlendShelf3D';
 import type { ConfirmRequest } from './AppModal';
 
 type Tab = 'calcular' | 'blends' | 'producao' | 'mais';
@@ -231,7 +233,11 @@ export default function CalculatorWorkspace(p: Props) {
 
   const shareDomesticList = async () => {
     try {
-      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nBlend: ${p.recipe.name}\n${p.units} ${p.units === 1 ? 'disco' : 'discos'} de ${p.recipe.unitWeight} g\nTotal para compra: ${weight(p.results.total)}\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}${p.recipe.grindMethod ? `\n\nPreparo: ${p.recipe.grindMethod}` : ''}`);
+      const result = await shareReport(formatButcherReport({
+        recipeName: p.recipe.name, units: p.units, unitWeight: p.recipe.unitWeight,
+        totalWeight: p.results.total, ingredients, grindMethod: p.recipe.grindMethod,
+        pickupTime: p.pickupTime, instructions: p.butcherInstructions,
+      }));
       p.onNotify(result === 'shared' ? 'Lista pronta para compartilhar.' : 'Lista copiada para a área de transferência.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
@@ -348,7 +354,7 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <input aria-label="Percentual de gordura adicionada" aria-describedby="fat-help" type="range" min="18" max="40" value={fat} onChange={event => p.setRecipe(recipe => ({ ...recipe, fatRatio: event.target.valueAsNumber / 100 }))} />
               <div className="wb-range-labels"><span>18%</span><span>40%</span></div>
-              <p id="fat-help"><strong>{fatDescription}.</strong> Percentual separado pelo cálculo; os cortes também podem conter gordura.</p>
+              <p id="fat-help"><strong>{fatDescription}.</strong> Percentual de gordura adicionada ao lote. Não representa o teor total exato, pois os cortes também têm gordura natural.</p>
             </div>
           </section>
           <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
@@ -367,6 +373,14 @@ export default function CalculatorWorkspace(p: Props) {
       </div>}
 
       {tab === 'blends' && <section className="wb-library" aria-label="Biblioteca de blends">
+        <BlendShelf3D
+          groups={blendGroups}
+          onApply={blend => {
+            p.onApply(blend);
+            go('calcular');
+            p.onNotify(`${blend.name} aplicado ao lote.`);
+          }}
+        />
         <BlendComparison />
         <div className="wb-library-discover"><div className="wb-library-intro"><span>ENCONTRE SEU PRÓXIMO BLEND</span><p>Do clássico ao smash, encontre a combinação para o seu lote.</p><small className="wb-library-disclaimer">As imagens dos blends são meramente ilustrativas e representam o estilo de preparo.</small></div><div className="wb-library-tools"><div className="wb-search"><Icon name="fa-magnifying-glass" /><input type="search" aria-label="Buscar blend por nome, corte ou percentual de gordura" placeholder="Buscar por nome, corte ou gordura…" value={search} onChange={event => setSearch(event.target.value)} /></div><button className="wb-secondary" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button></div>
         <div className="wb-categories" aria-label="Categorias">
@@ -400,8 +414,11 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <h3 className="wb-order-recipe">{p.recipe.name}</h3>
               {ingredientList}
+              <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
+              <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               <div className="wb-production-actions">
-                <button className="wb-primary" onClick={shareDomesticList}><Icon name="fa-share-nodes" />Compartilhar lista</button>
+                <button className="wb-primary" onClick={shareDomesticList}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
+                <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
                 <button type="button" className="wb-secondary" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar lista'}</button>
               </div>
             </section>
@@ -445,6 +462,10 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <h3 className="wb-order-recipe">{p.recipe.name}</h3>
               {ingredientList}
+              <div className="wb-production-actions">
+                <button type="button" className="wb-primary" onClick={share}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
+                <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
+              </div>
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
             <KitchenMode
@@ -505,6 +526,7 @@ export default function CalculatorWorkspace(p: Props) {
         { title: 'Enciclopédia burger', text: 'História, cuidados e equipamentos.', icon: 'fa-book-open', action: p.onHistory },
         ...(p.onInstall ? [{ title: 'Instalar aplicativo', text: 'Adicione à tela inicial do seu dispositivo.', icon: 'fa-mobile-screen', action: p.onInstall }] : []),
       ].map(item => <button className="wb-more-item" key={item.title} onClick={item.action}><span className="wb-more-icon"><Icon name={item.icon} /></span><span><strong>{item.title}</strong><small>{item.text}</small></span><Icon name="fa-chevron-right" /></button>)}
+        <a className="wb-more-item" href="./landing/index.html"><span className="wb-more-icon"><Icon name="fa-fire" /></span><span><strong>Página de apresentação</strong><small>Vitrine interativa com camadas do hambúrguer e estilos de blend.</small></span><Icon name="fa-chevron-right" /></a>
         <a className="wb-more-item" href="./privacy.html"><span className="wb-more-icon"><Icon name="fa-shield-halved" /></span><span><strong>Política de privacidade</strong><small>Saiba quais dados são usados e como apagá-los.</small></span><Icon name="fa-chevron-right" /></a>
         <button className="wb-more-item" onClick={() => {
           p.onRequestConfirm({
