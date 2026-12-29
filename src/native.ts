@@ -22,6 +22,22 @@ export async function printReport() {
   else window.print();
 }
 
+export async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return; } catch { /* Try the browser fallback. */ }
+  }
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;left:-10000px;top:0;opacity:0';
+  const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  document.body.appendChild(field);
+  try {
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+  } finally { field.remove(); previous?.focus({ preventScroll: true }); }
+}
+
 export async function shareReport(text: string): Promise<'shared' | 'copied'> {
   if (Capacitor.isNativePlatform()) {
     await Share.share({ title: 'Relatório de Produção', text, dialogTitle: 'Enviar relatório' });
@@ -31,6 +47,6 @@ export async function shareReport(text: string): Promise<'shared' | 'copied'> {
     await navigator.share({ title: 'Relatório de Produção', text });
     return 'shared';
   }
-  await navigator.clipboard.writeText(text);
+  await copyText(text);
   return 'copied';
 }

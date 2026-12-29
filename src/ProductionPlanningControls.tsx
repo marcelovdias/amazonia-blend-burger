@@ -39,7 +39,7 @@ function loadPlan(): EventPlan {
   };
 }
 
-export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onApply(patties: number): void }) {
+export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onApply(patties: number, pattiesPerBurger: number): void }) {
   const [plan, setPlan] = useState<EventPlan>(loadPlan);
   useEffect(() => writeStored('burger-master-event-plan', plan), [plan]);
   const totals = eventTotals(plan);
@@ -67,6 +67,6 @@ export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onAp
       <span>{fmt(totals.guests)} pessoas · {fmt(totals.patties * unitWeight / 1000)} kg nominais</span>
       <span>Para a lista de compras: {fmt(totals.burgers)} pães e, se usar uma por lanche, {fmt(totals.burgers)} fatias de queijo.</span>
     </div>
-    <button className="wb-primary" disabled={totals.patties < 1} onClick={() => onApply(totals.patties)}>Aplicar quantidade ao lote</button>
+    <button className="wb-primary" disabled={totals.patties < 1} onClick={() => onApply(totals.patties, plan.pattiesPerBurger)}>Aplicar quantidade ao lote</button>
   </details>;
 }

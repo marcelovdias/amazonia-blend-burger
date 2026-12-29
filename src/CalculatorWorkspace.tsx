@@ -4,7 +4,7 @@ import { BURGER_SIZES } from './constants';
 import { BLEND_ORIGIN_LABELS, getRecipeOrigin, LOCAL_BLENDS } from './data/blends';
 import { findBlendGroups, type BlendGroup } from './data/blendLibrary';
 import { getBlendImage } from './data/blendImages';
-import { shareReport, hapticTick } from './native';
+import { shareReport, hapticTick, copyText } from './native';
 import { formatButcherReport } from './butcherReport';
 import './workspace.css';
 import { clearAppData, readStored, writeStored } from './storage';
@@ -14,7 +14,7 @@ import { YieldSettings } from './productionPlanning';
 import type { ProductionCosts } from './productionCosts';
 import type { ProductionOrder } from './productionOrders';
 import ProductionHistory from './ProductionHistory';
-import { BackupTools, KitchenMode, SandwichCosts, ServiceShoppingList, type UsageProfile } from './PracticalTools';
+import { BackupTools, KitchenMode, SupplyTools, type UsageProfile } from './PracticalTools';
 import { BlendComparison } from './BlendComparison';
 import { BlendShelf3D } from './BlendShelf3D';
 import type { ConfirmRequest } from './AppModal';
@@ -45,7 +45,7 @@ type Props = {
 };
 const money = (value: number) => Number.isFinite(value) ? value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—';
 const number = (value: number, digits = 0) => value.toLocaleString('pt-BR', { maximumFractionDigits: digits });
-const weight = (grams: number) => grams >= 1000 ? `${number(grams / 1000, 2)} kg` : `${number(grams)} g`;
+const weight = (grams: number) => grams >= 1000 ? `${number(grams / 1000, 3)} kg` : `${number(grams, 1)} g`;
 const FAVORITES_CATEGORY = '__favorites__';
 const nav = [
   { id: 'calcular', label: 'Calcular', icon: 'fa-calculator' },
@@ -98,6 +98,11 @@ export default function CalculatorWorkspace(p: Props) {
   const [category, setCategory] = usePersistentText('burger-master-library-category', Object.keys(LOCAL_BLENDS)[0]);
   const [search, setSearch] = usePersistentText('burger-master-library-search');
   const [productionView, setProductionView] = useState<'current' | 'history'>('current');
+  const [discsPerSandwich, setDiscsPerSandwichState] = useState(() => {
+    const saved = readStored('burger-master-discs-per-sandwich', 1);
+    return Number.isInteger(saved) && saved >= 1 && saved <= 4 ? saved : 1;
+  });
+  const setDiscsPerSandwich = (next: number) => { setDiscsPerSandwichState(next); writeStored('burger-master-discs-per-sandwich', next); };
   const [usageProfile, setUsageProfile] = useState<UsageProfile>(() => {
     const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     if (path === '/casa' || path === '/domestico') {
@@ -198,13 +203,20 @@ export default function CalculatorWorkspace(p: Props) {
     : [];
   const partialCost = p.costs.missing.length > 0;
   const savedOrder = p.productionOrders.some(order => order.id === p.productionId);
+  const businessReport = `AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate || '—'}\nRetirada: ${p.pickupTime.replace('T', ' ') || '—'}\nResponsável: ${p.responsible || '—'}\nTurno: ${p.shift || '—'}\nPrazo refrigerado informado: ${p.shelfLifeDays ? `${p.shelfLifeDays} dias` : 'não informado'} (confira as condições e normas aplicáveis)\nAçougueiro: ${p.butcherInstructions || '—'}\nChapeiro: ${p.grillInstructions || '—'}`;
+  const domesticReport = formatButcherReport({ recipeName: p.recipe.name, units: p.units, unitWeight: p.recipe.unitWeight,
+    totalWeight: p.results.total, ingredients, grindMethod: p.recipe.grindMethod, pickupTime: p.pickupTime, instructions: p.butcherInstructions });
   const share = async () => {
     try {
-      const result = await shareReport(`AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate}\nRetirada: ${p.pickupTime.replace('T', ' ')}\nResponsável: ${p.responsible || '—'}\nTurno: ${p.shift || '—'}\nValidade refrigerada: ${p.shelfLifeDays || '2'} dias (congelado: 30 dias)\nAçougueiro: ${p.butcherInstructions}\nChapeiro: ${p.grillInstructions}`);
+      const result = await shareReport(businessReport);
       if (result === 'copied') p.onNotify('Relatório copiado para a área de transferência.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
     }
+  };
+  const copyOrder = async (text: string) => {
+    try { await copyText(text); p.onNotify('Pedido copiado para a área de transferência.'); }
+    catch { p.onNotify('Não foi possível copiar o pedido neste dispositivo.'); }
   };
 
   const ingredientList = <>
@@ -233,11 +245,7 @@ export default function CalculatorWorkspace(p: Props) {
 
   const shareDomesticList = async () => {
     try {
-      const result = await shareReport(formatButcherReport({
-        recipeName: p.recipe.name, units: p.units, unitWeight: p.recipe.unitWeight,
-        totalWeight: p.results.total, ingredients, grindMethod: p.recipe.grindMethod,
-        pickupTime: p.pickupTime, instructions: p.butcherInstructions,
-      }));
+      const result = await shareReport(domesticReport);
       p.onNotify(result === 'shared' ? 'Lista pronta para compartilhar.' : 'Lista copiada para a área de transferência.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
@@ -284,6 +292,16 @@ export default function CalculatorWorkspace(p: Props) {
     </div></header>
     <main className="wb-main" id="workspace-content">
       <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? (isDomestic ? 'Escolha o blend e a quantidade para o seu churrasco ou jantar.' : 'Organize o lote, estime o rendimento e acompanhe os custos.') : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? (isDomestic ? 'Confira a lista do açougue e acompanhe o passo a passo.' : 'Confira as quantidades e combine os detalhes do preparo.') : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
+      {tab === 'calcular' && <nav className="wb-flow" aria-label="Etapas do planejamento">
+        <span>{isDomestic ? 'Para seu encontro' : 'Fluxo da produção'}</span>
+        <ol>
+          <li><button type="button" onClick={() => go('blends')}>1. Blend</button></li>
+          <li><button type="button" onClick={() => { const input = document.getElementById('batch-units'); input?.scrollIntoView({ block: 'center' }); input?.focus(); }}>2. Quantidade</button></li>
+          <li><button type="button" onClick={() => openPlanning('sandwich-costs')}>3. {isDomestic ? 'Gastos' : 'Custos'}</button></li>
+          <li><button type="button" onClick={() => openPlanning('service-shopping')}>4. Compras</button></li>
+          <li><button type="button" onClick={() => { setProductionView('current'); go('producao'); }}>5. Preparo</button></li>
+        </ol>
+      </nav>}
 
       {!isDomestic && (tab === 'calcular' || (tab === 'producao' && productionView === 'current')) && partialCost &&
         <div className="wb-cost-warning">
@@ -359,15 +377,13 @@ export default function CalculatorWorkspace(p: Props) {
           </section>
           <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
           {isDomestic ? (
-            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />
           ) : [
             <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
-            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={count => { p.setUnits(count); p.onNotify('Quantidade do evento aplicada ao lote.'); }} />,
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />,
           ]}
-          <SandwichCosts costs={p.costs} usageProfile={usageProfile} units={p.units} />
-          {usageProfile === 'business' && (
-            <ServiceShoppingList results={p.results} recipe={p.recipe} onNotify={p.onNotify} />
-          )}
+          <SupplyTools costs={p.costs} usageProfile={usageProfile} units={p.units} results={p.results}
+            recipe={p.recipe} setRecipe={p.setRecipe} discsPerSandwich={discsPerSandwich} setDiscsPerSandwich={setDiscsPerSandwich} onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
         </div>
         {summary}
       </div>}
@@ -416,10 +432,11 @@ export default function CalculatorWorkspace(p: Props) {
               {ingredientList}
               <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
               <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
+              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary><pre>{domesticReport}</pre></details>
               <div className="wb-production-actions">
                 <button className="wb-primary" onClick={shareDomesticList}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
-                <button type="button" className="wb-secondary" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar lista'}</button>
+                <button type="button" className="wb-secondary" onClick={() => void copyOrder(domesticReport)}><Icon name="fa-copy" />Copiar pedido</button>
               </div>
             </section>
             <KitchenMode
@@ -462,9 +479,11 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <h3 className="wb-order-recipe">{p.recipe.name}</h3>
               {ingredientList}
+              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary><p>Para editar as instruções e datas, use os detalhes do preparo abaixo.</p><pre>{businessReport}</pre></details>
               <div className="wb-production-actions">
                 <button type="button" className="wb-primary" onClick={share}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
+                <button type="button" className="wb-secondary" onClick={() => void copyOrder(businessReport)}><Icon name="fa-copy" />Copiar pedido</button>
               </div>
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
@@ -488,7 +507,7 @@ export default function CalculatorWorkspace(p: Props) {
                   <option value="Noite">Noite</option>
                   <option value="Integral">Integral</option>
                 </select></div>
-                <div className="wb-field"><label htmlFor="order-shelf-life">Validade refrigerada (dias)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /></div>
+                <div className="wb-field"><label htmlFor="order-shelf-life">Prazo refrigerado definido pela operação (dias, opcional)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /><small>Informe apenas prazo validado para as condições e normas aplicáveis; o app não garante a validade.</small></div>
               </div>
               <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>

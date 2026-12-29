@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { printReport, hapticTick } from './src/native';
+import { printReport, hapticTick, copyText } from './src/native';
 import { Recipe, CalculationResult, SuggestedBlend } from './types';
 import { BURGER_SIZES } from './src/constants';
 import { DEFAULT_MEAT_PRICES } from './src/data/meatPrices';
@@ -110,7 +110,7 @@ const App: React.FC = () => {
   const [grillInstructions, setGrillInstructions] = usePersistentText('burger-master-grill-instructions');
   const [responsible, setResponsible] = usePersistentText('burger-master-responsible');
   const [shift, setShift] = usePersistentText('burger-master-shift', 'Noite');
-  const [shelfLifeDays, setShelfLifeDays] = usePersistentText('burger-master-shelf-life', '2');
+  const [shelfLifeDays, setShelfLifeDays] = usePersistentText('burger-master-shelf-life', '');
   const [productionOrders, setProductionOrders] = useState(readProductionOrders);
   const [notice, setNotice] = useState('');
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
@@ -285,7 +285,7 @@ const App: React.FC = () => {
       setGrillInstructions(order.grillInstructions);
       setResponsible(order.responsible ?? '');
       setShift(order.shift ?? 'Noite');
-      setShelfLifeDays(order.shelfLifeDays ?? '2');
+      setShelfLifeDays(order.shelfLifeDays ?? '');
       setProductionDate('');
       setPickupTime('');
       onDuplicated();
@@ -318,7 +318,7 @@ const App: React.FC = () => {
     }
   };
 
-  const copyToClipboard = () => {
+  const copyToClipboard = async () => {
     const formatWeight = (w: number) => w >= 1000 ? `${(w / 1000).toFixed(2)}kg` : `${Math.round(w)}g`;
 
     const burgerSize = BURGER_SIZES.find(s => s.weight === recipe.unitWeight);
@@ -343,9 +343,11 @@ const App: React.FC = () => {
 
     text += `⚙️ Método de Moagem: *${recipe.grindMethod}*`;
 
-    navigator.clipboard.writeText(text);
-    setCopyFeedback(true);
-    setTimeout(() => setCopyFeedback(false), 2000);
+    try {
+      await copyText(text);
+      setCopyFeedback(true);
+      setTimeout(() => setCopyFeedback(false), 2000);
+    } catch { setNotice('Não foi possível copiar a lista neste dispositivo.'); }
   };
 
   const applySuggestion = (s: SuggestedBlend) => {
@@ -539,8 +541,9 @@ const App: React.FC = () => {
                 return (
                   <div className="mt-2 pt-2 border-t border-stone-300 text-[10px] text-stone-700 space-y-0.5">
                     <div>
-                      <strong>Validade refrigerada ({days}d):</strong>{' '}
-                      {refExpiry || 'definir data de produção'} · <strong>Congelado:</strong> 30 dias
+                      <strong>Prazo refrigerado informado:</strong>{' '}
+                      {shelfLifeDays ? `${days} dias${refExpiry ? ` (data calculada: ${refExpiry})` : ''}` : 'não informado'}
+                      {' '}· Conferir condições e normas aplicáveis; não é garantia de validade.
                     </div>
                     <div>
                       <strong>Turno:</strong> {shift || '—'} · <strong>Custo do lote:</strong>{' '}

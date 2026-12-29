@@ -741,6 +741,13 @@
 @media (max-width: 839px) {
   .wb.has-mobile-dock { padding-bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
   .wb.has-mobile-dock .wb-notice { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
+  .wb :is(input, select, textarea) { font-size: 16px; }
+  .wb-main :is(input, select, textarea) { scroll-margin-bottom: 190px; }
+}
+@supports selector(:has(*)) {
+  @media (pointer: coarse) and (max-width: 839px) {
+    .wb:has(.wb-main :is(input, textarea, select):focus) .wb-mobile-dock { display: none; }
+  }
 }
 @media (min-width: 840px) and (max-width: 1099px) {
   .wb-mobile-dock {
@@ -1075,6 +1082,36 @@
   border-bottom: none;
   padding-bottom: 0;
 }
+.wb-supply-warning { padding: 12px 14px; border: 1px solid #d89457; border-radius: 8px; background: #fff1df; color: #75320e; }
+.wb-supply-editor { margin: 12px 0 20px; padding: 14px; border: 1px solid var(--wb-line); border-radius: 10px; background: var(--wb-surface); }
+.wb-supply-editor > summary { min-height: 44px; cursor: pointer; align-content: center; font-weight: 700; }
+.wb-supply-editor > p { margin: 8px 0 16px; color: var(--wb-muted); font-size: .8125rem; line-height: 1.5; }
+.wb-supply-editor-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) auto; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid var(--wb-line); }
+.wb-supply-editor-row label { display: grid; gap: 6px; min-width: 0; font-size: .75rem; font-weight: 700; }
+.wb-supply-editor-row :is(input, select) { width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #bca895; border-radius: 5px; background: var(--wb-surface); color: var(--wb-ink); font: inherit; }
+.wb-supply-editor-row .wb-secondary { min-height: 48px; }
+.wb-supply-add { padding-bottom: 0; }
+.wb-supply-editor-row { grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr) minmax(100px, 1fr) auto; }
+.wb-shopping-summary h3 { margin: 10px 0 6px; font-size: .9rem; }
+.wb-shopping-summary > p { font-size: .8rem; color: var(--wb-muted); }
+.wb-shopping-summary li label { display: flex; align-items: center; gap: 8px; }
+.wb-shopping-summary input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--wb-accent); }
+.wb-shopping-summary .wb-shopping-item { flex-wrap: wrap; }
+.wb-shopping-item input[type="text"] { flex-basis: 100%; min-height: 44px; padding: 8px; color: var(--wb-ink); background: var(--wb-surface); border: 1px solid var(--wb-line); border-radius: 5px; }
+.wb-meal-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--wb-line); margin-top: 12px; padding-top: 12px; }
+.wb-meal-item > div { flex: 1; min-width: 130px; }
+.wb-meal-item small { display: block; color: var(--wb-muted); }
+.wb-report-preview { margin: 12px 0; padding: 12px; border: 1px solid var(--wb-line); border-radius: 8px; }
+.wb-report-preview summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 700; }
+.wb-report-preview p { color: var(--wb-muted); font-size: .8rem; }
+.wb-report-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .8rem; line-height: 1.6; }
+.wb-flow { margin: 0 0 24px; padding: 12px 14px; border: 1px solid var(--wb-line); border-radius: 8px; background: var(--wb-surface); }
+.wb-flow > span { display: block; color: var(--wb-muted); font-size: .75rem; font-weight: 700; }
+.wb-flow ol { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; padding: 0; margin: 4px 0 0; }
+.wb-flow button { min-height: 44px; padding: 6px 8px; border-radius: 5px; font-size: .8rem; color: var(--wb-accent); font-weight: 700; text-align: left; }
+.wb-flow button:hover { background: var(--wb-tint); }
+[data-theme="dark"] .wb-supply-warning { background: #4a2b1c; border-color: #a8643c; color: #ffe1c7; }
+@media (max-width: 520px) { .wb-supply-editor-row { grid-template-columns: minmax(0, 1fr) minmax(100px, .8fr); } .wb-supply-editor-row button { grid-column: 1 / -1; } }
 .wb-library-disclaimer { display: block; margin-top: 6px; font-size: 0.75rem; color: var(--wb-muted); }
 
 /* Usage profile switcher (Doméstico vs Hamburgueria) */
