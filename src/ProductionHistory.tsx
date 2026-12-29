@@ -34,6 +34,19 @@ export default function ProductionHistory({
 
   const totalGrams = [...totals.values()].reduce((sum, item) => sum + item.grams, 0);
 
+  const historyDiscs = orders.reduce((sum, order) => sum + order.units, 0);
+  const historySpent = orders.reduce((sum, order) => sum + order.costs.total, 0);
+  const avgPerDisc = historyDiscs > 0 ? historySpent / historyDiscs : 0;
+  const cutTotals = new Map<string, { label: string; grams: number }>();
+  orders.forEach(order =>
+    order.costs.items.forEach(item => {
+      const key = item.label.trim().toLocaleLowerCase('pt-BR');
+      const current = cutTotals.get(key);
+      cutTotals.set(key, { label: item.label, grams: (current?.grams ?? 0) + item.grams });
+    }),
+  );
+  const topCuts = [...cutTotals.values()].sort((a, b) => b.grams - a.grams).slice(0, 3);
+
   async function shareConsolidated() {
     const lines = [
       `LISTA DE COMPRAS CONSOLIDADA (${selectedOrders.length} ${selectedOrders.length === 1 ? 'pedido' : 'pedidos'})`,
@@ -59,6 +72,32 @@ export default function ProductionHistory({
   return (
     <section className="wb-section" aria-labelledby="production-history-heading">
       <h2 id="production-history-heading">Histórico de produção</h2>
+      {orders.length > 0 && (
+        <div className="wb-history-kpis" aria-label="Resumo financeiro dos pedidos salvos">
+          <div>
+            <small>Pedidos salvos</small>
+            <strong>{orders.length}</strong>
+          </div>
+          <div>
+            <small>Total de discos</small>
+            <strong>{grams.format(historyDiscs)}</strong>
+          </div>
+          <div>
+            <small>Total gasto</small>
+            <strong>{money.format(historySpent)}</strong>
+          </div>
+          <div>
+            <small>Custo médio / disco</small>
+            <strong>{money.format(avgPerDisc)}</strong>
+          </div>
+          {topCuts.length > 0 && (
+            <div className="wb-history-top-cuts">
+              <small>Cortes mais comprados</small>
+              <span>{topCuts.map(cut => `${cut.label} (${formatWeight(cut.grams)})`).join(' · ')}</span>
+            </div>
+          )}
+        </div>
+      )}
       {selectedOrders.length > 0 && (
         <div className="wb-event-result">
           <strong>

@@ -1449,6 +1449,123 @@
   }
 }
 
+/* History financial KPIs */
+.wb-history-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.wb-history-kpis > div {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-bg);
+  display: grid;
+  gap: 2px;
+}
+.wb-history-kpis small {
+  font-size: 0.75rem;
+  color: var(--wb-muted);
+}
+.wb-history-kpis strong {
+  font-size: 1rem;
+  color: var(--wb-ink);
+}
+.wb-history-kpis .wb-history-top-cuts {
+  grid-column: 1 / -1;
+}
+.wb-history-kpis .wb-history-top-cuts span {
+  font-size: 0.85rem;
+  color: var(--wb-ink);
+  font-weight: 500;
+}
+
+/* Kitchen grill timer */
+.wb-kitchen-timer {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-bg);
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.wb-timer-display {
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--wb-ink);
+}
+.wb-timer-presets,
+.wb-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.wb-timer-presets button,
+.wb-timer-actions button {
+  min-height: 48px;
+  flex: 1 1 110px;
+}
+.wb-timer-presets button[aria-pressed="true"] {
+  background: #2C1E16;
+  color: #fff;
+  border-color: #2C1E16;
+}
+[data-theme="dark"] .wb-history-kpis > div,
+[data-theme="dark"] .wb-kitchen-timer {
+  background: #1b1410;
+  border-color: #3b2e26;
+}
+[data-theme="dark"] .wb-timer-presets button[aria-pressed="true"] {
+  background: #d9381e;
+  border-color: #d9381e;
+  color: #fff;
+}
+
+/* Printable batch label card */
+.wb-batch-label {
+  border: 2px dashed var(--wb-ink);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+}
+.wb-batch-label > strong {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a42917;
+}
+.wb-batch-label > h3 {
+  margin: 4px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.wb-batch-label dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+.wb-batch-label dt {
+  font-size: 0.72rem;
+  color: var(--wb-muted);
+}
+.wb-batch-label dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+[data-theme="dark"] .wb-batch-label {
+  background: #221a15;
+  border-color: #8f7a6c;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wb-shelf-card,
   .wb-shelf-card::after,

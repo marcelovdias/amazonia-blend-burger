@@ -6,6 +6,7 @@ import { findBlendGroups, type BlendGroup } from './data/blendLibrary';
 import { getBlendImage } from './data/blendImages';
 import { shareReport, hapticTick, copyText } from './native';
 import { formatButcherReport } from './butcherReport';
+import { buildTechSheetCsv } from './exportCsv';
 import './workspace.css';
 import { clearAppData, readStored, writeStored } from './storage';
 import { usePersistentText } from './usePersistentText';
@@ -17,7 +18,7 @@ import ProductionHistory from './ProductionHistory';
 import { BackupTools, KitchenMode, SupplyTools, type UsageProfile } from './PracticalTools';
 import { BlendComparison } from './BlendComparison';
 import { BlendShelf3D } from './BlendShelf3D';
-import type { ConfirmRequest } from './AppModal';
+import { AppModal, type ConfirmRequest } from './AppModal';
 
 type Tab = 'calcular' | 'blends' | 'producao' | 'mais';
 type Props = {
@@ -98,6 +99,7 @@ export default function CalculatorWorkspace(p: Props) {
   const [category, setCategory] = usePersistentText('burger-master-library-category', Object.keys(LOCAL_BLENDS)[0]);
   const [search, setSearch] = usePersistentText('burger-master-library-search');
   const [productionView, setProductionView] = useState<'current' | 'history'>('current');
+  const [showBatchLabel, setShowBatchLabel] = useState(false);
   const [discsPerSandwich, setDiscsPerSandwichState] = useState(() => {
     const saved = readStored('burger-master-discs-per-sandwich', 1);
     return Number.isInteger(saved) && saved >= 1 && saved <= 4 ? saved : 1;
@@ -377,10 +379,10 @@ export default function CalculatorWorkspace(p: Props) {
           </section>
           <section className="wb-section" aria-labelledby="ingredient-heading"><div className="wb-section-head"><h2 id="ingredient-heading">Ingredientes para compra</h2><button className="wb-text" onClick={p.onCopy}><Icon name={p.copied ? 'fa-check' : 'fa-copy'} />{p.copied ? 'Copiado' : 'Copiar'}</button></div>{ingredientList}<p className="wb-preparation"><Icon name="fa-kitchen-set" />{p.recipe.grindMethod}</p></section>
           {isDomestic ? (
-            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onNotify={p.onNotify} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />
           ) : [
             <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
-            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />,
+            <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onNotify={p.onNotify} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />,
           ]}
           <SupplyTools costs={p.costs} usageProfile={usageProfile} units={p.units} results={p.results}
             recipe={p.recipe} setRecipe={p.setRecipe} discsPerSandwich={discsPerSandwich} setDiscsPerSandwich={setDiscsPerSandwich} onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
@@ -516,6 +518,33 @@ export default function CalculatorWorkspace(p: Props) {
                   <Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}
                 </button>
                 <button className="wb-secondary" onClick={share}><Icon name="fa-share-nodes" />Compartilhar pedido</button>
+                <button type="button" className="wb-secondary" onClick={shareDomesticList}><Icon name="fa-paper-plane" />Enviar só ao açougue</button>
+                <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
+                <button type="button" className="wb-secondary" onClick={() => {
+                  const csv = buildTechSheetCsv({
+                    recipeName: p.recipe.name,
+                    productionId: p.productionId,
+                    units: p.units,
+                    unitWeight: p.recipe.unitWeight,
+                    totalWeight: p.results.total,
+                    productionDate: p.productionDate,
+                    responsible: p.responsible,
+                    shift: p.shift,
+                    costs: p.costs,
+                    ingredients,
+                  });
+                  try {
+                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `ficha-tecnica-${p.productionId}.csv`;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    p.onNotify('Ficha técnica exportada em CSV.');
+                  } catch {
+                    void shareReport(csv).then(() => p.onNotify('CSV copiado/compartilhado.'));
+                  }
+                }}><Icon name="fa-file-csv" />Exportar CSV</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
               </div>
             </section>
@@ -593,5 +622,56 @@ export default function CalculatorWorkspace(p: Props) {
       return <a key={item.id} href={`#${item.id}`} aria-current={tab === item.id ? 'page' : undefined}><span><Icon name={icon} /></span>{label}</a>;
     })}</div></nav>
     <div className={`wb-notice ${p.notice || p.copied ? 'is-visible' : ''}`} role="status" aria-live="polite">{p.notice || (p.copied ? 'Lista copiada para a área de transferência.' : '')}</div>
+    {showBatchLabel && (
+      <AppModal
+        title="Etiqueta de lote"
+        subtitle={`Pedido ${p.productionId}`}
+        onClose={() => setShowBatchLabel(false)}
+        footer={
+          <div className="wb-production-actions">
+            <button
+              type="button"
+              className="wb-primary"
+              onClick={async () => {
+                const text = [
+                  'AMAZÔNIA BLEND BURGER — ETIQUETA DE LOTE',
+                  `Blend: ${p.recipe.name}`,
+                  `Pedido: ${p.productionId}`,
+                  `Lote: ${p.units} ${p.units === 1 ? 'disco' : 'discos'} × ${p.recipe.unitWeight} g (${weight(p.nominalWeight)})`,
+                  `Produção: ${p.productionDate ? p.productionDate.split('-').reverse().join('/') : '—'}`,
+                  `Turno: ${p.shift || '—'} · Resp.: ${p.responsible || '—'}`,
+                  p.shelfLifeDays ? `Prazo refrigerado informado: ${p.shelfLifeDays} dias` : '',
+                ].filter(Boolean).join('\n');
+                try {
+                  await copyText(text);
+                  p.onNotify('Etiqueta copiada.');
+                } catch {
+                  p.onNotify('Não foi possível copiar a etiqueta.');
+                }
+              }}
+            >
+              <Icon name="fa-copy" />Copiar etiqueta
+            </button>
+            <button type="button" className="wb-secondary" onClick={() => { setShowBatchLabel(false); p.onPrint(); }}>
+              <Icon name="fa-print" />Imprimir
+            </button>
+          </div>
+        }
+      >
+        <div className="wb-batch-label">
+          <strong>Amazônia Blend Burger</strong>
+          <h3>{p.recipe.name}</h3>
+          <dl>
+            <div><dt>Pedido</dt><dd>{p.productionId}</dd></div>
+            <div><dt>Quantidade</dt><dd>{p.units} {p.units === 1 ? 'disco' : 'discos'} × {p.recipe.unitWeight} g</dd></div>
+            <div><dt>Peso nominal</dt><dd>{weight(p.nominalWeight)}</dd></div>
+            <div><dt>Produção</dt><dd>{p.productionDate ? p.productionDate.split('-').reverse().join('/') : '—'}</dd></div>
+            <div><dt>Turno</dt><dd>{p.shift || '—'}</dd></div>
+            <div><dt>Responsável</dt><dd>{p.responsible || '—'}</dd></div>
+            {p.shelfLifeDays && <div><dt>Prazo informado</dt><dd>{p.shelfLifeDays} dias (refrig.)</dd></div>}
+          </dl>
+        </div>
+      </AppModal>
+    )}
   </div>;
 }

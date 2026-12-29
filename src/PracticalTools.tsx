@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { CalculationResult, Recipe } from '../types';
 import type { ProductionCosts } from './productionCosts';
 import { readStored, writeStored } from './storage';
-import { shareReport } from './native';
+import { shareReport, hapticTick } from './native';
 import type { ConfirmRequest } from './AppModal';
 import { loadSupplyCatalog, loadSupplyQuantities, supplyTotals, sandwichCount, SUPPLY_CATALOG_KEY, SUPPLY_UNITS, type Supply } from './supplies';
 import { packageCount, packageUnitCost, type PackagePrice } from './packageCosts';
@@ -47,6 +47,42 @@ export function KitchenMode({
   const [lock, setLock] = useState<WakeLockSentinel | null>(null);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [actualGrindWeight, setActualGrindWeight] = useState('');
+  const [timerPreset, setTimerPreset] = useState(90);
+  const [timerSeconds, setTimerSeconds] = useState(90);
+  const [timerRunning, setTimerRunning] = useState(false);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = window.setInterval(() => {
+      setTimerSeconds(prev => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          hapticTick('medium');
+          onNotify('Tempo esgotado! Confira a chapa.');
+          try {
+            const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            if (Ctx) {
+              const ctx = new Ctx();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.frequency.value = 880;
+              gain.gain.value = 0.08;
+              osc.start();
+              osc.stop(ctx.currentTime + 0.25);
+            }
+          } catch { /* Audio optional */ }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, onNotify]);
+
+  const formatTimer = (total: number) =>
+    `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   useEffect(() => () => { if (lock) void lock.release().catch(() => {}); }, [lock]);
 
   const groups = useMemo<KitchenGroup[]>(() => {
@@ -184,6 +220,55 @@ export function KitchenMode({
         <span className="kitchen-progress" role="status">
           {doneSteps} de {totalSteps} etapas concluídas
         </span>
+      </div>
+      <div className="wb-kitchen-timer" aria-label="Timer de chapa">
+        <div className="wb-timer-display" role="timer" aria-live="off">{formatTimer(timerSeconds)}</div>
+        <div className="wb-timer-presets" role="group" aria-label="Presets de tempo">
+          {([
+            [90, 'Smash (1m30)'],
+            [180, 'Médio (3m00)'],
+            [120, 'Descanso (2m00)'],
+          ] as const).map(([secs, label]) => (
+            <button
+              key={secs}
+              type="button"
+              className="wb-secondary"
+              aria-pressed={timerPreset === secs}
+              onClick={() => {
+                hapticTick('light');
+                setTimerRunning(false);
+                setTimerPreset(secs);
+                setTimerSeconds(secs);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="wb-timer-actions">
+          <button
+            type="button"
+            className="wb-primary"
+            onClick={() => {
+              hapticTick('light');
+              if (!timerRunning && timerSeconds === 0) setTimerSeconds(timerPreset);
+              setTimerRunning(prev => !prev);
+            }}
+          >
+            {timerRunning ? 'Pausar' : 'Iniciar'}
+          </button>
+          <button
+            type="button"
+            className="wb-secondary"
+            onClick={() => {
+              hapticTick('light');
+              setTimerRunning(false);
+              setTimerSeconds(timerPreset);
+            }}
+          >
+            Zerar
+          </button>
+        </div>
       </div>
       {groups.map(group => (
         <div className="kitchen-group" key={group.id}>

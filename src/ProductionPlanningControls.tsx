@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { copyText } from './native';
 import { bounded, DEFAULT_EVENT, EventPlan, eventTotals, YieldSettings } from './productionPlanning';
 import { readStored, writeStored } from './storage';
 
@@ -39,10 +40,32 @@ function loadPlan(): EventPlan {
   };
 }
 
-export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onApply(patties: number, pattiesPerBurger: number): void }) {
+export function EventPlanner({ unitWeight, onApply, onNotify }: { unitWeight: number; onApply(patties: number, pattiesPerBurger: number): void; onNotify?(message: string): void }) {
   const [plan, setPlan] = useState<EventPlan>(loadPlan);
   useEffect(() => writeStored('burger-master-event-plan', plan), [plan]);
   const totals = eventTotals(plan);
+  const friesGrams = totals.guests * 150;
+  const sauceMl = totals.guests * 40;
+  const drinksMl = totals.guests * 600;
+  const fmtGrams = (g: number) => g >= 1000 ? `${fmt(g / 1000)} kg` : `${fmt(g)} g`;
+  const fmtMl = (ml: number) => ml >= 1000 ? `${fmt(ml / 1000)} L` : `${fmt(ml)} ml`;
+  const copyEventList = async () => {
+    const lines = [
+      `PLANEJAMENTO DE EVENTO (${fmt(totals.guests)} pessoas)`,
+      `Lanches: ${fmt(totals.burgers)} · Discos: ${fmt(totals.patties)} (${fmt(totals.patties * unitWeight / 1000)} kg nominais)`,
+      `Pães: ${fmt(totals.burgers)} un.`,
+      `Queijo (1 fatia/lanche): ${fmt(totals.burgers)} fatias`,
+      `Batata frita (150 g/pessoa): ${fmtGrams(friesGrams)}`,
+      `Molho (40 ml/pessoa): ${fmtMl(sauceMl)}`,
+      `Bebidas (600 ml/pessoa): ${fmtMl(drinksMl)}`,
+    ];
+    try {
+      await copyText(lines.join('\n'));
+      onNotify?.('Lista do evento copiada.');
+    } catch {
+      onNotify?.('Não foi possível copiar a lista do evento.');
+    }
+  };
   const updateGroup = (id: number, changes: Partial<EventPlan['groups'][number]>) =>
     setPlan(p => ({ ...p, groups: p.groups.map(g => g.id === id ? { ...g, ...changes } : g) }));
   return <details id="event-planning" className="wb-section wb-planning">
@@ -66,7 +89,11 @@ export function EventPlanner({ unitWeight, onApply }: { unitWeight: number; onAp
     <div className="wb-event-result" role="status"><strong>{fmt(totals.burgers)} lanches · {fmt(totals.patties)} discos</strong>
       <span>{fmt(totals.guests)} pessoas · {fmt(totals.patties * unitWeight / 1000)} kg nominais</span>
       <span>Para a lista de compras: {fmt(totals.burgers)} pães e, se usar uma por lanche, {fmt(totals.burgers)} fatias de queijo.</span>
+      <span>Acompanhamentos sugeridos: {fmtGrams(friesGrams)} de batata · {fmtMl(sauceMl)} de molho · {fmtMl(drinksMl)} de bebidas.</span>
     </div>
-    <button className="wb-primary" disabled={totals.patties < 1} onClick={() => onApply(totals.patties, plan.pattiesPerBurger)}>Aplicar quantidade ao lote</button>
+    <div className="wb-production-actions">
+      <button className="wb-primary" disabled={totals.patties < 1} onClick={() => onApply(totals.patties, plan.pattiesPerBurger)}>Aplicar quantidade ao lote</button>
+      <button type="button" className="wb-secondary" disabled={totals.guests < 1} onClick={copyEventList}>Copiar lista do evento</button>
+    </div>
   </details>;
 }
