@@ -21,6 +21,14 @@ export default function ProductionHistory({
   onNotify(message: string): void;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const matchingOrders = orders.filter(order => {
+    const text = `${order.recipe.name} ${order.id} ${order.responsible || ''}`.toLocaleLowerCase('pt-BR');
+    const date = order.productionDate || order.savedAt.slice(0, 10);
+    return text.includes(search.trim().toLocaleLowerCase('pt-BR')) && (!fromDate || date >= fromDate) && (!toDate || date <= toDate);
+  });
   const selectedOrders = orders.filter(order => selected.includes(order.id));
 
   const totals = new Map<string, { label: string; grams: number }>();
@@ -72,6 +80,55 @@ export default function ProductionHistory({
   return (
     <section className="wb-section" aria-labelledby="production-history-heading">
       <h2 id="production-history-heading">Histórico de produção</h2>
+      {orders.length > 0 && <div className="wb-controls wb-history-filters">
+        <div className="wb-history-quick-filters" role="group" aria-label="Atalhos de período">
+          <button
+            type="button"
+            className="wb-secondary"
+            onClick={() => {
+              const now = new Date();
+              const past = new Date(now.getTime() - 7 * 86400000);
+              setFromDate(past.toISOString().slice(0, 10));
+              setToDate(now.toISOString().slice(0, 10));
+            }}
+          >
+            Últimos 7 dias
+          </button>
+          <button
+            type="button"
+            className="wb-secondary"
+            onClick={() => {
+              const now = new Date();
+              const start = new Date(now.getFullYear(), now.getMonth(), 1);
+              setFromDate(start.toISOString().slice(0, 10));
+              setToDate(now.toISOString().slice(0, 10));
+            }}
+          >
+            Este mês
+          </button>
+          <button
+            type="button"
+            className="wb-secondary"
+            disabled={matchingOrders.length === 0}
+            onClick={() => setSelected(matchingOrders.map(order => order.id))}
+          >
+            Selecionar visíveis ({matchingOrders.length})
+          </button>
+          {(search || fromDate || toDate) && (
+            <button
+              type="button"
+              className="wb-text"
+              onClick={() => { setSearch(''); setFromDate(''); setToDate(''); }}
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <div className="wb-field"><label htmlFor="history-search">Buscar blend, pedido ou responsável</label><input id="history-search" type="search" value={search} onChange={event => setSearch(event.target.value)} /></div>
+        <div className="wb-field"><label htmlFor="history-from">De</label><input id="history-from" type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} /></div>
+        <div className="wb-field"><label htmlFor="history-to">Até</label><input id="history-to" type="date" value={toDate} onChange={event => setToDate(event.target.value)} /></div>
+        <p>Filtro por data de produção ou, quando não informada, data de registro. Os totais e pedidos selecionados consideram todo o histórico.</p>
+      </div>}
       {orders.length > 0 && (
         <div className="wb-history-kpis" aria-label="Resumo financeiro dos pedidos salvos">
           <div>
@@ -123,7 +180,8 @@ export default function ProductionHistory({
         <p className="wb-history-empty">Os pedidos salvos aparecem aqui.</p>
       ) : (
         <ul className="wb-history-list">
-          {orders.map(order => {
+          {matchingOrders.length === 0 && <li>Nenhum pedido encontrado para os filtros informados.</li>}
+          {matchingOrders.map(order => {
             const partial = order.costs.missing.length > 0;
             return (
               <li key={order.id} className="wb-history-order">

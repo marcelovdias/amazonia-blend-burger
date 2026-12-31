@@ -1097,6 +1097,18 @@
 .wb-shopping-summary li label { display: flex; align-items: center; gap: 8px; }
 .wb-shopping-summary input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--wb-accent); }
 .wb-shopping-summary .wb-shopping-item { flex-wrap: wrap; }
+.wb-shopping-item > strong { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.wb-supply-editor .wb-controls, .wb-history-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.wb-supply-editor .wb-field, .wb-history-filters .wb-field { min-width: 0; }
+.wb-supply-editor .wb-field :is(input, select), .wb-history-filters input { min-width: 0; max-width: 100%; }
+.wb-history-filters > p { align-self: end; font-size: .8rem; color: var(--wb-muted); overflow-wrap: anywhere; }
+.wb-step-guide label { display: flex; align-items: flex-start; gap: 12px; font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
+.wb-step-guide input { flex: 0 0 22px; width: 22px; height: 22px; }
+.wb-step-guide .wb-production-actions { margin-top: 16px; }
+@media (max-width: 520px) {
+  .wb-shopping-item > strong { flex-basis: 100%; text-align: left; }
+  .wb-supply-editor .wb-controls, .wb-history-filters { grid-template-columns: minmax(0, 1fr); }
+}
 .wb-shopping-item input[type="text"] { flex-basis: 100%; min-height: 44px; padding: 8px; color: var(--wb-ink); background: var(--wb-surface); border: 1px solid var(--wb-line); border-radius: 5px; }
 .wb-meal-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--wb-line); margin-top: 12px; padding-top: 12px; }
 .wb-meal-item > div { flex: 1; min-width: 130px; }
@@ -1292,7 +1304,8 @@
 
 .wb-shelf-viewport {
   position: relative;
-  height: 276px;
+  height: 244px;
+  --wb-shelf-step: 285px;
   display: grid;
   place-items: center;
   perspective: 1100px;
@@ -1319,12 +1332,12 @@
 
 .wb-shelf-card {
   position: absolute;
-  left: -96px;
-  top: -116px;
-  width: 192px;
-  height: 232px;
+  left: -170px;
+  top: -96px;
+  width: 340px;
+  height: 192px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   border: 1.5px solid rgba(44, 30, 22, 0.18);
   background: #2c1e16;
@@ -1440,13 +1453,34 @@
 }
 
 @media (max-width: 600px) {
-  .wb-shelf-viewport { height: 244px; }
-  .wb-shelf-card {
-    left: -82px;
-    top: -102px;
-    width: 164px;
-    height: 204px;
+  .wb-shelf-viewport {
+    height: 184px;
+    --wb-shelf-step: 195px;
   }
+  .wb-shelf-card {
+    left: -124px;
+    top: -70px;
+    width: 248px;
+    height: 140px;
+  }
+}
+
+[data-theme="dark"] .wb-shelf-section {
+  background: #221a15;
+  border-color: #3b2e26;
+}
+[data-theme="dark"] .wb-shelf-head h2,
+[data-theme="dark"] .wb-shelf-meta h3 {
+  color: #f5efe9;
+}
+[data-theme="dark"] .wb-shelf-meta p,
+[data-theme="dark"] .wb-shelf-counter {
+  color: #c2b5a8;
+}
+[data-theme="dark"] .wb-shelf-arrow {
+  background: #1b1410;
+  border-color: #4f3e34;
+  color: #f5efe9;
 }
 
 /* History financial KPIs */
@@ -1571,5 +1605,160 @@
   .wb-shelf-card::after,
   .wb-shelf-arrow {
     transition: none;
+  }
+}
+
+/* First-visit module selector (Casa vs Hamburgueria Pro) */
+.wb-module-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(28, 19, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.wb-module-gate-card {
+  width: min(100%, 640px);
+  padding: 28px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.45);
+}
+.wb-module-gate-card h2 {
+  margin: 6px 0 8px;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.wb-module-gate-card > p {
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  color: var(--wb-muted);
+}
+.wb-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.wb-module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 18px;
+  min-height: 156px;
+  border-radius: 14px;
+  border: 2px solid var(--wb-line);
+  background: var(--wb-bg);
+  color: var(--wb-ink);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.wb-module-card:hover {
+  border-color: #d9381e;
+  transform: translateY(-2px);
+}
+.wb-module-card.is-pro {
+  border-color: #2c1e16;
+}
+.wb-module-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fff1eb;
+  color: #b43c14;
+  font-size: 18px;
+}
+.wb-module-card strong {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.wb-module-card small {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--wb-muted);
+}
+@media (max-width: 560px) {
+  .wb-module-grid { grid-template-columns: minmax(0, 1fr); }
+}
+[data-theme="dark"] .wb-module-gate-card {
+  background: #221a15;
+  border-color: #3b2e26;
+}
+[data-theme="dark"] .wb-module-card {
+  background: #1b1410;
+  border-color: #4f3e34;
+}
+[data-theme="dark"] .wb-module-card.is-pro {
+  border-color: #d9381e;
+}
+
+/* Focused Kitchen Mode overlay */
+.kitchen-focused-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) !important;
+  background: var(--wb-surface);
+}
+.kitchen-focused-shell .wb-kitchen-timer {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.35);
+}
+.kitchen-focused-shell .kitchen-list label {
+  font-size: 1.05rem;
+  line-height: 1.45;
+  padding: 6px 0;
+}
+.kitchen-focused-shell .kitchen-list input {
+  width: 28px;
+  height: 28px;
+}
+[data-theme="dark"] .kitchen-focused-shell {
+  background: #18120e;
+}
+
+/* Quick period filter chips in Production History */
+.wb-history-quick-filters {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.wb-history-quick-filters > button {
+  min-height: 44px;
+}
+
+/* Dedicated printable batch label */
+.wb-print-label-only {
+  display: none;
+}
+@media print {
+  body.is-printing-label * {
+    visibility: hidden !important;
+  }
+  body.is-printing-label .wb-print-label-only,
+  body.is-printing-label .wb-print-label-only * {
+    visibility: visible !important;
+  }
+  body.is-printing-label .wb-print-label-only {
+    display: block !important;
+    position: fixed;
+    inset: 24px 24px auto 24px;
+    max-width: 420px;
+    margin: 0 auto;
   }
 }

@@ -14,6 +14,21 @@ import photoBatch12 from '../assets/blends/bleecker-new.webp';
 import photoBatch13 from '../assets/blends/au-cheval-new.webp';
 import photoBatch14 from '../assets/blends/peter-luger-new.webp';
 import type { SuggestedBlend } from '../../types';
+import standardBrioche from '../assets/blends/standard-brioche-pesquisa.webp';
+import montagem1 from '../assets/blends/montagem-01.webp';
+import montagem2 from '../assets/blends/montagem-02.webp';
+import montagem3 from '../assets/blends/montagem-03.webp';
+import montagem4 from '../assets/blends/montagem-04.webp';
+import montagem5 from '../assets/blends/montagem-05.webp';
+import montagem6 from '../assets/blends/montagem-06.webp';
+import montagem7 from '../assets/blends/montagem-07.webp';
+import montagem8 from '../assets/blends/montagem-08.webp';
+import montagem9 from '../assets/blends/montagem-09.webp';
+import montagem10 from '../assets/blends/montagem-10.webp';
+import montagem11 from '../assets/blends/montagem-11.webp';
+import montagem12 from '../assets/blends/montagem-12.webp';
+import montagem13 from '../assets/blends/montagem-13.webp';
+import montagem14 from '../assets/blends/montagem-14.webp';
 import { BLEND_PHOTO_META, resolveBlendPhotoKey, type BlendPhotoKey } from './blendImageResolver';
 import smashOklahoma from '../assets/blends/smash-oklahoma.webp';
 import smashClassic from '../assets/blends/smash-classic.webp';
@@ -117,6 +132,24 @@ const BLEND_PHOTO_SOURCES: Record<BlendPhotoKey, string> = {
   'caseiro-salada': catalogPhoto9,
 };
 
+const MONTAGEM_PHOTOS: Record<string, string> = {
+  'X-Salada Clássico': montagem1,
+  'Smash Double': montagem2,
+  'Smash Bacon': montagem3,
+  'Smash Egg': montagem4,
+  'Brisket Blend': montagem5,
+  'Smash Trufado': montagem6,
+  'Smash Jalapeño': montagem7,
+  'Smash Crispy': montagem8,
+  'Smash BBQ': montagem9,
+  'Smash Pickle': montagem10,
+  'X-Salada Artesanal': montagem11,
+  'Ribeye Burger': montagem12,
+  'Smash Onion': montagem13,
+  'X-Salada Caseiro': montagem14,
+  'Bullguer (Standard)': standardBrioche,
+};
+
 export function getBlendImage(blend: SuggestedBlend): {
   key: BlendPhotoKey;
   src: string;
@@ -125,7 +158,7 @@ export function getBlendImage(blend: SuggestedBlend): {
   const key = resolveBlendPhotoKey(blend);
   return {
     key,
-    src: BLEND_PHOTO_SOURCES[key],
-    alt: BLEND_PHOTO_META[key].alt,
+    src: MONTAGEM_PHOTOS[blend.name] ?? BLEND_PHOTO_SOURCES[key],
+    alt: MONTAGEM_PHOTOS[blend.name] ? `Imagem ilustrativa do hambúrguer ${blend.name}` : BLEND_PHOTO_META[key].alt,
   };
 }

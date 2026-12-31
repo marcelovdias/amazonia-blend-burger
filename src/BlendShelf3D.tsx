@@ -104,16 +104,15 @@ export function BlendShelf3D({
               {items.map((group, index) => {
                 const offset = getRelativeOffset(index);
                 const absOffset = Math.abs(offset);
-                if (absOffset > 3) return null;
+                if (absOffset > 1) return null;
 
                 const isActive = offset === 0;
                 const lead = group.variants[0];
                 const img = getBlendImage(lead);
-                const translateX = offset * 138;
-                const translateZ = isActive ? 90 : -absOffset * 95;
-                const rotateY = Math.max(-52, Math.min(52, offset * -26));
-                const scale = isActive ? 1 : Math.max(0.68, 1 - absOffset * 0.13);
-                const shade = isActive ? 0 : Math.min(0.55, absOffset * 0.18);
+                const translateZ = isActive ? 40 : -90;
+                const rotateY = offset * -18;
+                const scale = isActive ? 1 : 0.82;
+                const shade = isActive ? 0 : 0.28;
 
                 return (
                   <button
@@ -121,7 +120,7 @@ export function BlendShelf3D({
                     type="button"
                     className={`wb-shelf-card ${isActive ? 'is-active' : ''}`}
                     style={{
-                      transform: `translate3d(${translateX}px, ${absOffset * 10}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                      transform: `translate3d(calc(${offset} * var(--wb-shelf-step, 285px)), ${absOffset * 4}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
                       zIndex: 10 - absOffset,
                       ['--wb-shade' as string]: String(shade),
                     }}
@@ -137,10 +136,12 @@ export function BlendShelf3D({
                     }}
                   >
                     <img src={img.src} alt={img.alt} loading="eager" decoding="async" />
-                    <span className="wb-shelf-card-label">
-                      <strong>{group.name}</strong>
-                      <small>{Math.round(lead.fatRatio * 100)}% gordura</small>
-                    </span>
+                    {!isActive && (
+                      <span className="wb-shelf-card-label">
+                        <strong>{group.name}</strong>
+                        <small>{Math.round(lead.fatRatio * 100)}% gordura</small>
+                      </span>
+                    )}
                   </button>
                 );
               })}

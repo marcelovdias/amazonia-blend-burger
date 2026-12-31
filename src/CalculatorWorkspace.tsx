@@ -19,6 +19,8 @@ import { BackupTools, KitchenMode, SupplyTools, type UsageProfile } from './Prac
 import { BlendComparison } from './BlendComparison';
 import { BlendShelf3D } from './BlendShelf3D';
 import { AppModal, type ConfirmRequest } from './AppModal';
+import { sandwichSuggestion } from './sandwichSuggestions';
+import { DEFAULT_SUPPLIES, loadSupplyCatalog, loadSupplyQuantities, SUPPLY_CATALOG_KEY } from './supplies';
 
 type Tab = 'calcular' | 'blends' | 'producao' | 'mais';
 type Props = {
@@ -58,13 +60,14 @@ const readTab = (): Tab => nav.find(item => `#${item.id}` === window.location.ha
   || nav.find(item => item.id === readStored('burger-master-active-tab', 'calcular'))?.id || 'calcular';
 const Icon = ({ name }: { name: string }) => <i className={`fas ${name}`} aria-hidden="true" />;
 
-function BlendCard({ group, onApply }: { group: BlendGroup; onApply(blend: SuggestedBlend): void }) {
+function BlendCard({ group, onApply, onComplete }: { group: BlendGroup; onApply(blend: SuggestedBlend): void; onComplete(blend: SuggestedBlend): void }) {
   const [selection, setSelection] = useState<SuggestedBlend>();
   const selectedIndex = Math.max(0, selection ? group.variants.indexOf(selection) : 0);
   const blend = group.variants[selectedIndex];
   const hasVariants = group.variants.length > 1;
 
   const photo = getBlendImage(blend);
+  const suggestion = sandwichSuggestion(blend.name);
 
   return <article className="wb-library-item">
     <div className="wb-blend-image">
@@ -88,8 +91,10 @@ function BlendCard({ group, onApply }: { group: BlendGroup; onApply(blend: Sugge
       {!hasVariants && blend.name !== group.name && <strong>{blend.name}</strong>}
       <p>{blend.description}</p>
       <span className="wb-cuts">{blend.meats.map(meat => `${meat.name} (${number(meat.ratio * 100, 1)}%)`).join(' · ')}</span>
+      <details className="wb-report-preview"><summary>Ingredientes do hambúrguer completo</summary><p>{suggestion.description}</p><small>{suggestion.label}. Revise os insumos, quantidades e custos após aplicar.</small>{suggestion.source && <p><a href={suggestion.source} target="_blank" rel="noopener noreferrer">Consultar fonte da composição</a></p>}</details>
       {blend.sourceUrl && <a className="wb-source" href={blend.sourceUrl} target="_blank" rel="noopener noreferrer">Consultar fonte <Icon name="fa-arrow-up-right-from-square" /></a>}
     <button className="wb-secondary wb-use-blend" onClick={() => onApply(blend)}>Usar blend <Icon name="fa-arrow-right" /></button>
+    <button type="button" className="wb-primary wb-use-blend" onClick={() => onComplete(blend)}>Montar hambúrguer completo</button>
     </div>
   </article>;
 }
@@ -118,15 +123,33 @@ export default function CalculatorWorkspace(p: Props) {
     const saved = readStored<UsageProfile>('burger-master-usage-profile', 'business');
     return saved === 'domestic' ? 'domestic' : 'business';
   });
+  const [showModuleGate, setShowModuleGate] = useState<boolean>(() => {
+    const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+    if (path === '/casa' || path === '/domestico' || path === '/hamburgueria' || path === '/pro') return false;
+    try {
+      return !localStorage.getItem('burger-master-usage-profile');
+    } catch {
+      return false;
+    }
+  });
   const isDomestic = usageProfile === 'domestic';
   const selectProfile = (next: UsageProfile) => {
     hapticTick('light');
     setUsageProfile(next);
+    setShowModuleGate(false);
     writeStored('burger-master-usage-profile', next);
     if (window.location.protocol.startsWith('http')) {
       const targetPath = next === 'domestic' ? '/casa' : '/hamburgueria';
       window.history.replaceState(null, '', `${targetPath}${window.location.hash}`);
     }
+  };
+  const printBatchLabelOnly = () => {
+    setShowBatchLabel(false);
+    document.body.classList.add('is-printing-label');
+    const cleanup = () => document.body.classList.remove('is-printing-label');
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.setTimeout(cleanup, 1500);
+    p.onPrint();
   };
   const openPlanning = (id: string) => {
     const panel = document.getElementById(id);
@@ -259,7 +282,7 @@ export default function CalculatorWorkspace(p: Props) {
     <dl className="wb-summary-stats">
       <div><dt>Rendimento previsto</dt><dd>{number(p.results.units)} <span>discos</span></dd></div>
       <div><dt>{isDomestic ? 'Peso por disco' : 'Peso nominal'}</dt><dd>{isDomestic ? `${number(p.recipe.unitWeight)} g` : weight(p.nominalWeight)}</dd></div>
-      <div><dt>{isDomestic ? 'Total para compra' : 'Compra estimada'}</dt><dd>{weight(p.results.total)}</dd></div>
+      <div><dt>Necessário para o lote</dt><dd>{weight(p.results.total)}</dd></div>
       {!isDomestic && <>
         <div><dt>{partialCost ? 'Custo parcial por disco' : 'Custo por disco'}</dt><dd>{money(p.costs.perUnit)}</dd></div>
         <div><dt>{partialCost ? 'Ingredientes com preço' : 'Ingredientes'}</dt><dd>{money(p.costs.ingredientCost)}</dd></div>
@@ -268,8 +291,8 @@ export default function CalculatorWorkspace(p: Props) {
       </>}
     </dl>
     <p className="wb-summary-note">{isDomestic
-      ? 'Lista calculada com as proporções exatas do blend selecionado.'
-      : `Compra estimada com perda de ${number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de ${number(p.yieldSettings.extraPercent, 2)}%. Custos com os preços cadastrados.`}</p>
+      ? 'Quantidade total do blend. Consulte a lista de compras para descontar o estoque informado.'
+      : `Necessidade calculada com perda de ${number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de ${number(p.yieldSettings.extraPercent, 2)}%. A lista de compras desconta o estoque informado. Custos com os preços cadastrados.`}</p>
     <button className="wb-primary" onClick={() => {
       if (tab === 'producao') {
         if (isDomestic) void shareDomesticList();
@@ -412,7 +435,30 @@ export default function CalculatorWorkspace(p: Props) {
           {Object.keys(LOCAL_BLENDS).map(cat => <button key={cat} aria-pressed={!search && category === cat} onClick={() => { setCategory(cat); setSearch(''); }}>{cat}</button>)}
         </div></div>
         <p className="wb-results-count" role="status">{blendGroups.length} {blendGroups.length === 1 ? 'resultado' : 'resultados'}</p>
-        <div className="wb-blend-list">{blendGroups.map(group => <BlendCard key={group.key} group={group} onApply={blend => {
+        <div className="wb-blend-list">{blendGroups.map(group => <BlendCard key={group.key} group={group} onComplete={blend => {
+          const suggestion = sandwichSuggestion(blend.name);
+          const catalog = loadSupplyCatalog(readStored<unknown>(SUPPLY_CATALOG_KEY, null));
+          const extraSupplies = [{ key: 'sugestao-cogumelos', label: 'Cogumelos (sugestão)', unit: 'g', defaultQty: 0 }, { key: 'sugestao-jalapeno', label: 'Jalapeño (sugestão)', unit: 'g', defaultQty: 0 }, { key: 'sugestao-pepperoni', label: 'Pepperoni (sugestão)', unit: 'g', defaultQty: 0 }, { key: 'sugestao-black-pudding', label: 'Black pudding (sugestão)', unit: 'g', defaultQty: 0 }];
+          const expectedSupplies = [...DEFAULT_SUPPLIES, ...extraSupplies];
+          const missingExtras = extraSupplies.filter(item => suggestion.amounts[item.key] > 0 && !catalog.some(existing => existing.key === item.key));
+          const nextCatalog = [...catalog, ...missingExtras];
+          const incompatible = Object.keys(suggestion.amounts).filter(key => {
+            const expected = expectedSupplies.find(item => item.key === key);
+            const actual = nextCatalog.find(item => item.key === key);
+            return suggestion.amounts[key] > 0 && (!expected || !actual || actual.unit !== expected.unit);
+          });
+          if (incompatible.length) { p.onNotify('Revise o cadastro dos insumos: faltam itens ou suas unidades foram alteradas.'); return; }
+          p.onRequestConfirm({ title: 'Aplicar montagem completa?', message: `As quantidades dos ingredientes básicos serão substituídas por estimativas editáveis.${missingExtras.length ? ` Serão adicionados ao cadastro: ${missingExtras.map(item => item.label).join(', ')}; informe seus preços.` : ''} Insumos personalizados, preços e embalagens permanecem; revise tudo antes de comprar.`, confirmLabel: 'Aplicar montagem', onConfirm: () => {
+            const kit = loadSupplyQuantities(readStored<unknown>('burger-master-service-kit-v1', null));
+            const applicable = Object.fromEntries(Object.entries(suggestion.amounts).filter(([key]) => nextCatalog.some(item => item.key === key && item.unit === expectedSupplies.find(original => original.key === key)?.unit)));
+            const previousKit = localStorage.getItem('burger-master-service-kit-v1');
+            const previousCatalog = localStorage.getItem(SUPPLY_CATALOG_KEY);
+            try { if (missingExtras.length) localStorage.setItem(SUPPLY_CATALOG_KEY, JSON.stringify(nextCatalog)); localStorage.setItem('burger-master-service-kit-v1', JSON.stringify({ ...kit, ...applicable })); }
+            catch { try { if (previousCatalog === null) localStorage.removeItem(SUPPLY_CATALOG_KEY); else localStorage.setItem(SUPPLY_CATALOG_KEY, previousCatalog); if (previousKit === null) localStorage.removeItem('burger-master-service-kit-v1'); else localStorage.setItem('burger-master-service-kit-v1', previousKit); } catch { /* Storage unavailable. */ } p.onNotify('Não foi possível salvar a montagem neste dispositivo.'); return; }
+            setDiscsPerSandwich(suggestion.discs);
+            p.onApply(blend); go('calcular'); p.onNotify('Montagem aplicada. Revise quantidades, ingredientes adicionais e custos.');
+          } });
+        }} onApply={blend => {
           p.onApply(blend);
           go('calcular');
           p.onNotify(`${blend.name} aplicado ao lote.`);
@@ -558,6 +604,18 @@ export default function CalculatorWorkspace(p: Props) {
         <button
           type="button"
           className="wb-more-item"
+          onClick={() => selectProfile(isDomestic ? 'business' : 'domestic')}
+        >
+          <span className="wb-more-icon"><Icon name={isDomestic ? 'fa-store' : 'fa-house'} /></span>
+          <span>
+            <strong>Trocar módulo ({isDomestic ? 'Casa → Hamburgueria' : 'Hamburgueria → Casa'})</strong>
+            <small>{isDomestic ? 'Ative CMV, estoque, perdas, etiqueta de lote e CSV.' : 'Volte para a interface simples de preparo em casa.'}</small>
+          </span>
+          <Icon name="fa-chevron-right" />
+        </button>
+        <button
+          type="button"
+          className="wb-more-item"
           role="switch"
           aria-checked={p.darkMode}
           onClick={() => { hapticTick('light'); p.onToggleDarkMode(); }}
@@ -652,8 +710,8 @@ export default function CalculatorWorkspace(p: Props) {
             >
               <Icon name="fa-copy" />Copiar etiqueta
             </button>
-            <button type="button" className="wb-secondary" onClick={() => { setShowBatchLabel(false); p.onPrint(); }}>
-              <Icon name="fa-print" />Imprimir
+            <button type="button" className="wb-secondary" onClick={printBatchLabelOnly}>
+              <Icon name="fa-print" />Imprimir etiqueta
             </button>
           </div>
         }
@@ -672,6 +730,42 @@ export default function CalculatorWorkspace(p: Props) {
           </dl>
         </div>
       </AppModal>
+    )}
+    <div className="wb-print-label-only" aria-hidden="true">
+      <div className="wb-batch-label">
+        <strong>Amazônia Blend Burger</strong>
+        <h3>{p.recipe.name}</h3>
+        <dl>
+          <div><dt>Pedido</dt><dd>{p.productionId}</dd></div>
+          <div><dt>Quantidade</dt><dd>{p.units} {p.units === 1 ? 'disco' : 'discos'} × {p.recipe.unitWeight} g</dd></div>
+          <div><dt>Peso nominal</dt><dd>{weight(p.nominalWeight)}</dd></div>
+          <div><dt>Produção</dt><dd>{p.productionDate ? p.productionDate.split('-').reverse().join('/') : '—'}</dd></div>
+          <div><dt>Turno</dt><dd>{p.shift || '—'}</dd></div>
+          <div><dt>Responsável</dt><dd>{p.responsible || '—'}</dd></div>
+          {p.shelfLifeDays && <div><dt>Prazo informado</dt><dd>{p.shelfLifeDays} dias (refrig.)</dd></div>}
+        </dl>
+      </div>
+    </div>
+    {showModuleGate && (
+      <div className="wb-module-gate" role="dialog" aria-modal="true" aria-labelledby="module-gate-title">
+        <div className="wb-module-gate-card">
+          <span className="wb-shelf-eyebrow">AMAZÔNIA BLEND BURGER</span>
+          <h2 id="module-gate-title">Como você vai usar o app hoje?</h2>
+          <p>Escolha seu módulo para adaptar telas, atalhos e ferramentas. Você pode trocar quando quiser na aba Mais.</p>
+          <div className="wb-module-grid">
+            <button type="button" className="wb-module-card" onClick={() => selectProfile('domestic')}>
+              <span className="wb-module-icon"><Icon name="fa-house" /></span>
+              <strong>Casa / Churrasco</strong>
+              <small>Escolha o blend, calcule por pessoas, veja sugestões de montagem e use o Modo Cozinha com timer.</small>
+            </button>
+            <button type="button" className="wb-module-card is-pro" onClick={() => selectProfile('business')}>
+              <span className="wb-module-icon"><Icon name="fa-store" /></span>
+              <strong>Hamburgueria (Pro)</strong>
+              <small>Ficha técnica completa, CMV, taxas, estoque, etiqueta de lote, histórico consolidado e CSV/PDF.</small>
+            </button>
+          </div>
+        </div>
+      </div>
     )}
   </div>;
 }

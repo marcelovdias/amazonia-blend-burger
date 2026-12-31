@@ -6,6 +6,7 @@ import { shareReport, hapticTick } from './native';
 import type { ConfirmRequest } from './AppModal';
 import { loadSupplyCatalog, loadSupplyQuantities, supplyTotals, sandwichCount, SUPPLY_CATALOG_KEY, SUPPLY_UNITS, type Supply } from './supplies';
 import { packageCount, packageUnitCost, type PackagePrice } from './packageCosts';
+import { aggregateMeats, meatStockKey, remainingToBuy } from './shoppingStock';
 import { Capacitor } from '@capacitor/core';
 
 export type UsageProfile = 'domestic' | 'business';
@@ -46,7 +47,10 @@ export function KitchenMode({
   const [awake, setAwake] = useState(false);
   const [lock, setLock] = useState<WakeLockSentinel | null>(null);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [stepByStep, setStepByStep] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
   const [actualGrindWeight, setActualGrindWeight] = useState('');
+  const [focused, setFocused] = useState(false);
   const [timerPreset, setTimerPreset] = useState(90);
   const [timerSeconds, setTimerSeconds] = useState(90);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -167,8 +171,11 @@ export function KitchenMode({
 
   useEffect(() => {
     setChecked({});
+    setStepIndex(0);
   }, [signature]);
 
+  const flatSteps = groups.flatMap(group => group.steps.map(step => ({ ...step, group: group.title })));
+  const currentStep = flatSteps[Math.min(stepIndex, flatSteps.length - 1)];
   const totalSteps = groups.reduce((sum, group) => sum + group.steps.length, 0);
   const doneSteps = groups.reduce(
     (sum, group) => sum + group.steps.filter(step => Boolean(checked[step.id])).length,
@@ -180,10 +187,21 @@ export function KitchenMode({
   };
 
   return (
-    <details className="wb-section wb-planning" open={defaultOpen}>
-      <summary>Modo cozinha</summary>
+    <details className={`wb-section wb-planning ${focused ? 'kitchen-focused-shell' : ''}`} open={focused || defaultOpen}>
+      <summary>{focused ? 'Modo cozinha (tela focada)' : 'Modo cozinha'}</summary>
       <p>Marque as etapas durante o preparo. A lista é reiniciada ao sair da tela.</p>
       <div className="kitchen-toolbar">
+        <button
+          className="wb-secondary"
+          type="button"
+          onClick={() => {
+            hapticTick('light');
+            setFocused(prev => !prev);
+          }}
+        >
+          {focused ? 'Sair da tela focada' : 'Tela focada'}
+        </button>
+        <button className="wb-secondary" type="button" aria-pressed={stepByStep} onClick={() => setStepByStep(value => !value)}>{stepByStep ? 'Ver todas as etapas' : 'Ver uma etapa por vez'}</button>
         <button
           className="wb-secondary"
           type="button"
@@ -270,7 +288,12 @@ export function KitchenMode({
           </button>
         </div>
       </div>
-      {groups.map(group => (
+      {stepByStep && currentStep && <div className="kitchen-group wb-step-guide">
+        <h4>{currentStep.group} · Etapa {stepIndex + 1} de {totalSteps}</h4>
+        <label><input type="checkbox" checked={Boolean(checked[currentStep.id])} onChange={() => toggleStep(currentStep.id)} /> {currentStep.label}</label>
+        <div className="wb-production-actions"><button type="button" className="wb-secondary" disabled={stepIndex === 0} onClick={() => setStepIndex(index => Math.max(0, index - 1))}>Anterior</button><button type="button" className="wb-primary" disabled={stepIndex >= totalSteps - 1} onClick={() => setStepIndex(index => Math.min(totalSteps - 1, index + 1))}>Próxima etapa</button></div>
+      </div>}
+      {!stepByStep && groups.map(group => (
         <div className="kitchen-group" key={group.id}>
           <h4 className="kitchen-group-title">{group.title}</h4>
           <ul className="kitchen-list">
@@ -589,6 +612,14 @@ export function ServiceShoppingList({
   const [notes, setNotes] = useState<Record<string, string>>(() => readStored('burger-master-shopping-notes', {}));
   const [checked, setChecked] = useState<Record<string, boolean>>(() => readStored('burger-master-shopping-checked', {}));
   const [categories, setCategories] = useState<Record<string, string>>(() => readStored('burger-master-shopping-categories', {}));
+  const [stock, setStock] = useState<Record<string, { unit: string; quantity: number; minimum: number }>>(() => readStored('burger-master-supply-stock-v1', {}));
+  const updateStock = (key: string, unit: string, field: 'quantity' | 'minimum', value: string) => {
+    const existing = stock[key]?.unit === unit ? stock[key] : { unit, quantity: 0, minimum: 0 };
+    const parsed = Number(value);
+    const next = { ...stock, [key]: { ...existing, [field]: Number.isFinite(parsed) ? Math.max(0, parsed) : 0 } };
+    try { localStorage.setItem('burger-master-supply-stock-v1', JSON.stringify(next)); setStock(next); }
+    catch { onNotify('Não foi possível salvar o estoque neste dispositivo.'); }
+  };
   const categoryFor = (key: string) => categories[key] || ({ pao: 'Pães', queijo: 'Laticínios', alface: 'Hortifrúti', tomate: 'Hortifrúti', cebola: 'Hortifrúti', picles: 'Hortifrúti', bacon: 'Carnes', ovo: 'Laticínios', molho: 'Molhos', embalagem: 'Embalagens', sache: 'Embalagens' } as Record<string, string>)[key] || 'Outros';
   const [packageSizeG, setPackageSizeG] = useState<number>(() => {
     const saved = readStored(PACKAGE_SIZE_KEY, 0);
@@ -616,14 +647,25 @@ export function ServiceShoppingList({
       item.unit === 'g'
         ? fmtWeight(totalQty)
         : `${totalQty.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${item.unit}`;
-    const packs = packageCount(totalQty, item.unit, packages[item.key]);
+    const available = stock[item.key]?.unit === item.unit ? Math.max(0, Number(stock[item.key].quantity) || 0) : 0;
+    const toBuy = remainingToBuy(totalQty, available);
+    const packs = packageCount(toBuy, item.unit, packages[item.key]);
     const category = categoryFor(item.key);
-    return { ...item, perBurger, totalQty, formatted, packs, category };
+    return { ...item, perBurger, totalQty, formatted, available, toBuy, packs, category };
   });
 
   const activeKitLines = kitLines.filter(line => line.totalQty > 0);
   const missingQuantities = kitLines.filter(line => (Number(costsByItem[line.key]) || 0) > 0 && line.perBurger === 0);
   const fatLabel = recipe.fatSource ? `Gordura (${recipe.fatSource})` : 'Gordura animal';
+  const meatLines = aggregateMeats(results.meats).map(meat => {
+    const key = meatStockKey(meat.name);
+    const available = stock[key]?.unit === 'g' ? Math.max(0, Number(stock[key].quantity) || 0) : 0;
+    return { ...meat, key, available, toBuy: remainingToBuy(meat.weight, available) };
+  });
+  const fatKey = `fat:${(recipe.fatSource || 'animal').trim().toLocaleLowerCase('pt-BR')}`;
+  const fatAvailable = stock[fatKey]?.unit === 'g' ? Math.max(0, Number(stock[fatKey].quantity) || 0) : 0;
+  const fatToBuy = remainingToBuy(results.fat, fatAvailable);
+  const meatDescription = (required: number, available: number, toBuy: number) => `necessário ${fmtWeight(required)} · estoque ${fmtWeight(available)} · comprar ${formatWithPackage(toBuy)}`;
 
   const copyOrShare = async () => {
     const text = [
@@ -632,10 +674,10 @@ export function ServiceShoppingList({
       ...(packageSizeG > 0 ? [`Embalagem base: ${fmtWeight(packageSizeG)} (arredondado para cima)`] : []),
       '',
       'CARNES E GORDURA:',
-      ...results.meats.map(m => `- ${m.name}: ${formatWithPackage(m.weight)}${notes[`meat-${m.name}`] ? ` · ${notes[`meat-${m.name}`]}` : ''}`),
-      `- ${fatLabel}: ${formatWithPackage(results.fat)}${notes.fat ? ` · ${notes.fat}` : ''}`,
+      ...meatLines.map(m => `- ${m.name}: ${meatDescription(m.weight, m.available, m.toBuy)}${notes[`meat-${m.name}`] ? ` · ${notes[`meat-${m.name}`]}` : ''}`),
+      `- ${fatLabel}: ${meatDescription(results.fat, fatAvailable, fatToBuy)}${notes.fat ? ` · ${notes.fat}` : ''}`,
       ...Array.from(new Set(activeKitLines.map(line => line.category))).flatMap(category => [
-        '', `${category.toLocaleUpperCase('pt-BR')}:`, ...activeKitLines.filter(line => line.category === category).map(line => `- ${line.label}: ${line.formatted}${line.packs ? ` · comprar ${line.packs} emb. de ${packages[line.key].size} ${line.unit}` : ''}${notes[line.key] ? ` · ${notes[line.key]}` : ''}`),
+        '', `${category.toLocaleUpperCase('pt-BR')}:`, ...activeKitLines.filter(line => line.category === category).map(line => `- ${line.label}: necessário ${line.formatted} · estoque ${line.available.toLocaleString('pt-BR')} ${line.unit} · comprar ${line.toBuy.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${line.unit}${line.packs ? ` (${line.packs} emb. de ${packages[line.key].size} ${line.unit})` : ''}${notes[line.key] ? ` · ${notes[line.key]}` : ''}`),
       ]),
     ].join('\n');
     try {
@@ -694,6 +736,32 @@ export function ServiceShoppingList({
         ))}
       </div>
       <details className="wb-supply-editor">
+        <summary>Estoque de carnes, gordura e insumos</summary>
+        <p>Informe o estoque na unidade indicada. A compra considera a diferença para o lote; o estoque mínimo serve de alerta e o estoque não é baixado automaticamente.</p>
+        <h3>Carnes e gordura (g)</h3>
+        <div className="wb-controls">{[...meatLines.map(m => ({ key: m.key, label: m.name })), { key: fatKey, label: fatLabel }].map(item => {
+          const entry = stock[item.key]?.unit === 'g' ? stock[item.key] : { unit: 'g', quantity: 0, minimum: 0 };
+          return <div className="wb-field" key={item.key}>
+            <label htmlFor={`stock-${item.key}`}>{item.label} em estoque (g)</label>
+            <input id={`stock-${item.key}`} type="number" inputMode="decimal" min="0" step="any" value={entry.quantity} onFocus={selectAllOnFocus} onChange={event => updateStock(item.key, 'g', 'quantity', event.target.value)} />
+            <label htmlFor={`stock-min-${item.key}`}>Estoque mínimo (g)</label>
+            <input id={`stock-min-${item.key}`} type="number" inputMode="decimal" min="0" step="any" value={entry.minimum} onFocus={selectAllOnFocus} onChange={event => updateStock(item.key, 'g', 'minimum', event.target.value)} />
+            {entry.minimum > 0 && entry.quantity < entry.minimum && <small>Estoque abaixo do mínimo informado.</small>}
+          </div>;
+        })}</div>
+        <h3>Demais insumos</h3>
+        <div className="wb-controls">{visibleItems.map(item => {
+          const entry = stock[item.key]?.unit === item.unit ? stock[item.key] : { unit: item.unit, quantity: 0, minimum: 0 };
+          return <div className="wb-field" key={item.key}>
+            <label htmlFor={`stock-${item.key}`}>{item.label} em estoque ({item.unit})</label>
+            <input id={`stock-${item.key}`} type="number" inputMode="decimal" min="0" step="any" value={entry.quantity} onFocus={selectAllOnFocus} onChange={event => updateStock(item.key, item.unit, 'quantity', event.target.value)} />
+            <label htmlFor={`stock-min-${item.key}`}>Estoque mínimo ({item.unit})</label>
+            <input id={`stock-min-${item.key}`} type="number" inputMode="decimal" min="0" step="any" value={entry.minimum} onFocus={selectAllOnFocus} onChange={event => updateStock(item.key, item.unit, 'minimum', event.target.value)} />
+            {entry.minimum > 0 && entry.quantity < entry.minimum && <small>Estoque abaixo do mínimo informado.</small>}
+          </div>;
+        })}</div>
+      </details>
+      <details className="wb-supply-editor">
         <summary>Editar cadastro de insumos</summary>
         <p>Alterações de nome e unidade aparecem também no CMV. Os valores em dinheiro e as quantidades são independentes.</p>
         {visibleItems.map(item => <div className="wb-supply-editor-row" key={item.key}>
@@ -731,23 +799,23 @@ export function ServiceShoppingList({
       <div className="wb-shopping-summary">
         <p>Marque o que já comprou. As marcações permanecem salvas; revise ou limpe ao mudar o lote.</p>
         <h3>Carnes e gordura</h3><ul>
-          {results.meats.map((m, idx) => (
+          {meatLines.map((m, idx) => (
             <li key={`shop-meat-${idx}`} className="wb-shopping-item">
               <label><input type="checkbox" checked={Boolean(checked[`meat-${m.name}`])} onChange={e => { const next = { ...checked, [`meat-${m.name}`]: e.target.checked }; setChecked(next); writeStored('burger-master-shopping-checked', next); }} /> {m.name}</label>
-              <strong>{formatWithPackage(m.weight)}</strong>
+              <strong>{meatDescription(m.weight, m.available, m.toBuy)}</strong>
               <input type="text" aria-label={`Observação de compra para ${m.name}`} maxLength={120} placeholder="Fornecedor ou observação (opcional)" value={notes[`meat-${m.name}`] || ''} onChange={e => { const next = { ...notes, [`meat-${m.name}`]: e.target.value }; setNotes(next); writeStored('burger-master-shopping-notes', next); }} />
             </li>
           ))}
           <li className="wb-shopping-item">
             <label><input type="checkbox" checked={Boolean(checked.fat)} onChange={e => { const next = { ...checked, fat: e.target.checked }; setChecked(next); writeStored('burger-master-shopping-checked', next); }} /> {fatLabel}</label>
-            <strong>{formatWithPackage(results.fat)}</strong>
+            <strong>{meatDescription(results.fat, fatAvailable, fatToBuy)}</strong>
             <input type="text" aria-label="Observação de compra para gordura" maxLength={120} placeholder="Fornecedor ou observação (opcional)" value={notes.fat || ''} onChange={e => { const next = { ...notes, fat: e.target.value }; setNotes(next); writeStored('burger-master-shopping-notes', next); }} />
           </li>
         </ul>
         {Array.from(new Set(activeKitLines.map(line => line.category))).map(category => <div key={category}>
           <h3>{category}</h3><ul>{activeKitLines.filter(line => line.category === category).map(line => <li key={line.key} className="wb-shopping-item">
             <label><input type="checkbox" checked={Boolean(checked[line.key])} onChange={e => { const next = { ...checked, [line.key]: e.target.checked }; setChecked(next); writeStored('burger-master-shopping-checked', next); }} /> <span>{line.label}</span></label>
-            <strong>{line.formatted}{line.packs ? ` · ${line.packs} emb. de ${packages[line.key].size} ${line.unit}` : ''}</strong>
+            <strong>Necessário: {line.formatted} · estoque: {line.available.toLocaleString('pt-BR')} {line.unit} · comprar: {line.toBuy.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {line.unit}{line.packs ? ` · ${line.packs} emb. de ${packages[line.key].size} ${line.unit}` : ''}</strong>
             <input type="text" aria-label={`Observação de compra para ${line.label}`} maxLength={120} placeholder="Marca ou fornecedor (opcional)" value={notes[line.key] || ''} onChange={e => { const next = { ...notes, [line.key]: e.target.value }; setNotes(next); writeStored('burger-master-shopping-notes', next); }} />
           </li>)}</ul></div>)}
         <button className="wb-text" type="button" onClick={() => { setChecked({}); writeStored('burger-master-shopping-checked', {}); }}>Limpar marcações de compra</button>
