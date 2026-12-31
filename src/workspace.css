@@ -1959,3 +1959,30 @@
   background: #221a15;
   border-color: #3b2e26;
 }
+
+/* Lighter, softer rounded card aesthetic for Casa / Doméstico */
+.wb[data-profile="domestic"] .wb-section,
+.wb[data-profile="domestic"] .wb-library .wb-library-item {
+  border-radius: 18px;
+  border-color: rgba(30, 58, 47, 0.11);
+  box-shadow: 0 8px 24px -16px rgba(30, 58, 47, 0.18);
+}
+.wb[data-profile="domestic"] .wb-summary {
+  border-radius: 20px;
+  box-shadow: 0 18px 36px -20px rgba(30, 58, 47, 0.45);
+}
+.wb[data-profile="domestic"] .wb-primary,
+.wb[data-profile="domestic"] .wb-secondary,
+.wb[data-profile="domestic"] .wb-field :is(input, select, textarea),
+.wb[data-profile="domestic"] .wb-stepper,
+.wb[data-profile="domestic"] .wb-search {
+  border-radius: 12px;
+}
+.wb[data-profile="domestic"] details.wb-planning:not([open]) {
+  padding: 14px 18px;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-section,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-library .wb-library-item {
+  border-color: #2a3f35;
+  box-shadow: none;
+}

@@ -370,20 +370,22 @@ export default function CalculatorWorkspace(p: Props) {
               <Icon name="fa-store" /><span><strong>Hamburgueria</strong><small>Para produzir e vender</small></span>
             </button>
           </div>
-          <section className="wb-profile-intro" aria-label={usageProfile === 'domestic' ? 'Ferramentas para casa' : 'Ferramentas para hamburgueria'}>
-            <div className="wb-profile-intro-head">
-              <span className="wb-profile-intro-icon"><Icon name={usageProfile === 'domestic' ? 'fa-people-group' : 'fa-chart-line'} /></span>
-              <div>
-                <span className="wb-profile-eyebrow">{usageProfile === 'domestic' ? 'MODO DOMÉSTICO' : 'MODO HAMBURGUERIA'}</span>
-                <h2>{usageProfile === 'domestic' ? 'Uma boa reunião começa pelo planejamento' : 'Mais controle da compra à venda'}</h2>
-                <p>{usageProfile === 'domestic' ? 'Calcule por pessoas e acompanhe quanto vai gastar por lanche.' : 'Ajuste perdas, mão de obra e margem para planejar sua operação.'}</p>
+          {!isDomestic && (
+            <section className="wb-profile-intro" aria-label="Ferramentas para hamburgueria">
+              <div className="wb-profile-intro-head">
+                <span className="wb-profile-intro-icon"><Icon name="fa-chart-line" /></span>
+                <div>
+                  <span className="wb-profile-eyebrow">MODO HAMBURGUERIA</span>
+                  <h2>Mais controle da compra à venda</h2>
+                  <p>Ajuste perdas, mão de obra e margem para planejar sua operação.</p>
+                </div>
               </div>
-            </div>
-            <div className="wb-profile-actions">
-              <button type="button" onClick={() => openPlanning(usageProfile === 'domestic' ? 'event-planning' : 'yield-planning')}><Icon name={usageProfile === 'domestic' ? 'fa-users' : 'fa-scale-balanced'} /><span>{usageProfile === 'domestic' ? 'Planejar por pessoas' : 'Ajustar rendimento'}</span></button>
-              <button type="button" onClick={() => openPlanning('sandwich-costs')}><Icon name="fa-calculator" /><span>{usageProfile === 'domestic' ? 'Estimar gasto por lanche' : 'Calcular preço de venda'}</span></button>
-            </div>
-          </section>
+              <div className="wb-profile-actions">
+                <button type="button" onClick={() => openPlanning('yield-planning')}><Icon name="fa-scale-balanced" /><span>Ajustar rendimento</span></button>
+                <button type="button" onClick={() => openPlanning('sandwich-costs')}><Icon name="fa-calculator" /><span>Calcular preço de venda</span></button>
+              </div>
+            </section>
+          )}
           <section className="wb-section wb-blend-current" aria-labelledby="current-blend">
             <div className="wb-section-head"><h2 id="current-blend">Seu blend</h2><button className="wb-text" onClick={() => go('blends')}>Trocar <Icon name="fa-arrow-right" /></button></div>
             <div className="wb-recipe-row"><span className="wb-recipe-icon"><Icon name="fa-burger" /></span><div><span className="wb-origin">{BLEND_ORIGIN_LABELS[getRecipeOrigin(p.recipe)]}</span><h3>{p.recipe.name}</h3><p>{p.recipe.meats.map(m => m.name).join(' + ')}</p></div><button className={`wb-save ${p.favorite ? 'is-saved' : ''}`} onClick={p.onFavorite} aria-label={p.favorite ? 'Remover blend dos favoritos' : 'Salvar blend nos favoritos'} aria-pressed={p.favorite}><Icon name="fa-heart" /></button></div>
