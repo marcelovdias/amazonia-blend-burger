@@ -42,13 +42,33 @@ function loadPlan(): EventPlan {
 
 export function EventPlanner({ unitWeight, onApply, onNotify }: { unitWeight: number; onApply(patties: number, pattiesPerBurger: number): void; onNotify?(message: string): void }) {
   const [plan, setPlan] = useState<EventPlan>(loadPlan);
+  const [serveTime, setServeTime] = useState('20:00');
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   useEffect(() => writeStored('burger-master-event-plan', plan), [plan]);
   const totals = eventTotals(plan);
   const friesGrams = totals.guests * 150;
   const sauceMl = totals.guests * 40;
   const drinksMl = totals.guests * 600;
+  const charcoalKg = totals.guests > 0 ? Math.max(2, Math.ceil((totals.guests / 4) * 0.5)) : 0;
+  const iceKg = totals.guests > 0 ? Math.ceil(totals.guests * 0.5) : 0;
   const fmtGrams = (g: number) => g >= 1000 ? `${fmt(g / 1000)} kg` : `${fmt(g)} g`;
   const fmtMl = (ml: number) => ml >= 1000 ? `${fmt(ml / 1000)} L` : `${fmt(ml)} ml`;
+  const shiftTime = (time: string, deltaMinutes: number) => {
+    const [h, m] = time.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return '—';
+    const total = ((h * 60 + m + deltaMinutes) % 1440 + 1440) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const checklistItems = [
+    { key: 'discs', label: `${fmt(totals.patties)} discos (${fmt(totals.patties * unitWeight / 1000)} kg nominais)` },
+    { key: 'buns', label: `${fmt(totals.burgers)} pães` },
+    { key: 'cheese', label: `${fmt(totals.burgers)} fatias de queijo` },
+    { key: 'fries', label: `${fmtGrams(friesGrams)} de batata frita` },
+    { key: 'sauce', label: `${fmtMl(sauceMl)} de molho` },
+    { key: 'drinks', label: `${fmtMl(drinksMl)} de bebidas` },
+    { key: 'charcoal', label: `${fmt(charcoalKg)} kg de carvão (se usar grelha)` },
+    { key: 'ice', label: `${fmt(iceKg)} kg de gelo` },
+  ];
   const copyEventList = async () => {
     const lines = [
       `PLANEJAMENTO DE EVENTO (${fmt(totals.guests)} pessoas)`,
@@ -58,6 +78,12 @@ export function EventPlanner({ unitWeight, onApply, onNotify }: { unitWeight: nu
       `Batata frita (150 g/pessoa): ${fmtGrams(friesGrams)}`,
       `Molho (40 ml/pessoa): ${fmtMl(sauceMl)}`,
       `Bebidas (600 ml/pessoa): ${fmtMl(drinksMl)}`,
+      `Carvão (grelha): ${fmt(charcoalKg)} kg · Gelo: ${fmt(iceKg)} kg`,
+      '',
+      `Cronograma (servir às ${serveTime}):`,
+      `- ${shiftTime(serveTime, -90)}: Acender churrasqueira / aquecer chapa`,
+      `- ${shiftTime(serveTime, -45)}: Retirar discos da geladeira e organizar bancada`,
+      `- ${shiftTime(serveTime, -15)}: Começar a grelhar e montar os lanches`,
     ];
     try {
       await copyText(lines.join('\n'));
@@ -90,7 +116,37 @@ export function EventPlanner({ unitWeight, onApply, onNotify }: { unitWeight: nu
       <span>{fmt(totals.guests)} pessoas · {fmt(totals.patties * unitWeight / 1000)} kg nominais</span>
       <span>Para a lista de compras: {fmt(totals.burgers)} pães e, se usar uma por lanche, {fmt(totals.burgers)} fatias de queijo.</span>
       <span>Acompanhamentos sugeridos: {fmtGrams(friesGrams)} de batata · {fmtMl(sauceMl)} de molho · {fmtMl(drinksMl)} de bebidas.</span>
+      <span>Churrasco e gelo: {fmt(charcoalKg)} kg de carvão · {fmt(iceKg)} kg de gelo.</span>
     </div>
+    {totals.guests > 0 && (
+      <div className="wb-event-schedule">
+        <div className="wb-field">
+          <label htmlFor="event-serve-time">Hora de servir</label>
+          <input id="event-serve-time" type="time" value={serveTime} onChange={e => setServeTime(e.target.value)} />
+        </div>
+        <ul>
+          <li><strong>{shiftTime(serveTime, -90)}</strong> — Acender churrasqueira / aquecer chapa</li>
+          <li><strong>{shiftTime(serveTime, -45)}</strong> — Organizar bancada e pães</li>
+          <li><strong>{shiftTime(serveTime, -15)}</strong> — Começar a grelhar e montar</li>
+        </ul>
+      </div>
+    )}
+    {totals.guests > 0 && (
+      <ul className="wb-event-checklist" aria-label="Checklist de compras do evento">
+        {checklistItems.map(item => (
+          <li key={item.key} className={checkedItems[item.key] ? 'is-done' : undefined}>
+            <label>
+              <input
+                type="checkbox"
+                checked={Boolean(checkedItems[item.key])}
+                onChange={() => setCheckedItems(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
+              />
+              <span>{item.label}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    )}
     <div className="wb-production-actions">
       <button className="wb-primary" disabled={totals.patties < 1} onClick={() => onApply(totals.patties, plan.pattiesPerBurger)}>Aplicar quantidade ao lote</button>
       <button type="button" className="wb-secondary" disabled={totals.guests < 1} onClick={copyEventList}>Copiar lista do evento</button>

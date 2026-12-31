@@ -93,8 +93,10 @@ function BlendCard({ group, onApply, onComplete }: { group: BlendGroup; onApply(
       <span className="wb-cuts">{blend.meats.map(meat => `${meat.name} (${number(meat.ratio * 100, 1)}%)`).join(' · ')}</span>
       <details className="wb-report-preview"><summary>Ingredientes do hambúrguer completo</summary><p>{suggestion.description}</p><small>{suggestion.label}. Revise os insumos, quantidades e custos após aplicar.</small>{suggestion.source && <p><a href={suggestion.source} target="_blank" rel="noopener noreferrer">Consultar fonte da composição</a></p>}</details>
       {blend.sourceUrl && <a className="wb-source" href={blend.sourceUrl} target="_blank" rel="noopener noreferrer">Consultar fonte <Icon name="fa-arrow-up-right-from-square" /></a>}
-    <button className="wb-secondary wb-use-blend" onClick={() => onApply(blend)}>Usar blend <Icon name="fa-arrow-right" /></button>
-    <button type="button" className="wb-primary wb-use-blend" onClick={() => onComplete(blend)}>Montar hambúrguer completo</button>
+      <div className="wb-blend-actions">
+        <button type="button" className="wb-primary wb-use-blend" onClick={() => onApply(blend)}>Usar blend <Icon name="fa-arrow-right" /></button>
+        <button type="button" className="wb-secondary wb-complete-blend" onClick={() => onComplete(blend)}>Montar hambúrguer completo</button>
+      </div>
     </div>
   </article>;
 }
@@ -105,6 +107,8 @@ export default function CalculatorWorkspace(p: Props) {
   const [search, setSearch] = usePersistentText('burger-master-library-search');
   const [productionView, setProductionView] = useState<'current' | 'history'>('current');
   const [showBatchLabel, setShowBatchLabel] = useState(false);
+  const [butcherPhone, setButcherPhone] = usePersistentText('burger-master-butcher-phone');
+  const [rememberPortal, setRememberPortal] = useState(() => readStored('burger-master-skip-portal', false));
   const [discsPerSandwich, setDiscsPerSandwichState] = useState(() => {
     const saved = readStored('burger-master-discs-per-sandwich', 1);
     return Number.isInteger(saved) && saved >= 1 && saved <= 4 ? saved : 1;
@@ -126,6 +130,9 @@ export default function CalculatorWorkspace(p: Props) {
   const [showModuleGate, setShowModuleGate] = useState<boolean>(() => {
     const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     if (path === '/casa' || path === '/domestico' || path === '/hamburgueria' || path === '/pro') return false;
+    const isWebRoot = window.location.protocol.startsWith('http') && (path === '' || path === '/');
+    const skip = readStored('burger-master-skip-portal', false);
+    if (isWebRoot && !skip) return true;
     try {
       return !localStorage.getItem('burger-master-usage-profile');
     } catch {
@@ -133,11 +140,15 @@ export default function CalculatorWorkspace(p: Props) {
     }
   });
   const isDomestic = usageProfile === 'domestic';
-  const selectProfile = (next: UsageProfile) => {
+  const selectProfile = (next: UsageProfile, saveSkip?: boolean) => {
     hapticTick('light');
     setUsageProfile(next);
     setShowModuleGate(false);
     writeStored('burger-master-usage-profile', next);
+    if (typeof saveSkip === 'boolean') {
+      setRememberPortal(saveSkip);
+      writeStored('burger-master-skip-portal', saveSkip);
+    }
     if (window.location.protocol.startsWith('http')) {
       const targetPath = next === 'domestic' ? '/casa' : '/hamburgueria';
       window.history.replaceState(null, '', `${targetPath}${window.location.hash}`);
@@ -275,6 +286,17 @@ export default function CalculatorWorkspace(p: Props) {
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
     }
+  };
+  const sendToButcher = () => {
+    const digits = butcherPhone.replace(/\D/g, '');
+    if (digits.length >= 10) {
+      const phone = digits.startsWith('55') ? digits : `55${digits}`;
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(domesticReport)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      p.onNotify('Abrindo WhatsApp do açougueiro com o pedido.');
+      return;
+    }
+    void shareDomesticList();
   };
 
   const summary = <aside className="wb-summary" id="lote-resumo" aria-label={isDomestic ? 'Resumo da compra' : 'Resumo do lote'}>
@@ -560,6 +582,7 @@ export default function CalculatorWorkspace(p: Props) {
                   <option value="Integral">Integral</option>
                 </select></div>
                 <div className="wb-field"><label htmlFor="order-shelf-life">Prazo refrigerado definido pela operação (dias, opcional)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /><small>Informe apenas prazo validado para as condições e normas aplicáveis; o app não garante a validade.</small></div>
+                <div className="wb-field"><label htmlFor="butcher-phone">WhatsApp do açougueiro (opcional, com DDD)</label><input id="butcher-phone" type="tel" inputMode="tel" placeholder="Ex.: 92999998888" value={butcherPhone} onChange={event => setButcherPhone(event.target.value)} /><small>Se preenchido, o botão abaixo abre direto a conversa com o pedido pronto.</small></div>
               </div>
               <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>
@@ -568,7 +591,7 @@ export default function CalculatorWorkspace(p: Props) {
                   <Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}
                 </button>
                 <button className="wb-secondary" onClick={share}><Icon name="fa-share-nodes" />Compartilhar pedido</button>
-                <button type="button" className="wb-secondary" onClick={shareDomesticList}><Icon name="fa-paper-plane" />Enviar só ao açougue</button>
+                <button type="button" className="wb-secondary" onClick={sendToButcher}><Icon name="fa-brands fa-whatsapp" />Enviar só ao açougue</button>
                 <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
                 <button type="button" className="wb-secondary" onClick={() => {
                   const csv = buildTechSheetCsv({
@@ -757,17 +780,21 @@ export default function CalculatorWorkspace(p: Props) {
           <h2 id="module-gate-title">Como você vai usar o app hoje?</h2>
           <p>Escolha seu módulo para adaptar telas, atalhos e ferramentas. Você pode trocar quando quiser na aba Mais.</p>
           <div className="wb-module-grid">
-            <button type="button" className="wb-module-card" onClick={() => selectProfile('domestic')}>
+            <button type="button" className="wb-module-card" onClick={() => selectProfile('domestic', rememberPortal)}>
               <span className="wb-module-icon"><Icon name="fa-house" /></span>
               <strong>Casa / Churrasco</strong>
               <small>Escolha o blend, calcule por pessoas, veja sugestões de montagem e use o Modo Cozinha com timer.</small>
             </button>
-            <button type="button" className="wb-module-card is-pro" onClick={() => selectProfile('business')}>
+            <button type="button" className="wb-module-card is-pro" onClick={() => selectProfile('business', rememberPortal)}>
               <span className="wb-module-icon"><Icon name="fa-store" /></span>
               <strong>Hamburgueria (Pro)</strong>
               <small>Ficha técnica completa, CMV, taxas, estoque, etiqueta de lote, histórico consolidado e CSV/PDF.</small>
             </button>
           </div>
+          <label className="wb-module-remember">
+            <input type="checkbox" checked={rememberPortal} onChange={e => setRememberPortal(e.target.checked)} />
+            Lembrar minha escolha e entrar direto da próxima vez
+          </label>
         </div>
       </div>
     )}

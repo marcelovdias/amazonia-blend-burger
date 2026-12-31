@@ -308,8 +308,13 @@
 .wb-library .wb-library-item h2 { font-size: 1.125rem; margin: 10px 0 6px; }
 .wb-library .wb-library-item p { line-height: 1.5; }
 .wb-library .wb-blend-fat { color: #a42917; font-weight: 700; }
-.wb-library .wb-use-blend { margin-top: auto; padding-top: 12px; width: 100%; background: #d9381e; border-color: #d9381e; color: #fff; }
-.wb-library .wb-use-blend:hover { background: #a92917; border-color: #a92917; }
+.wb-library .wb-use-blend { margin-top: 0; width: 100%; }
+.wb-library .wb-blend-actions { margin-top: auto; width: 100%; display: grid; gap: 8px; padding-top: 8px; }
+.wb-library .wb-complete-blend { width: 100%; margin-top: 0; background: var(--wb-surface); color: var(--wb-ink); border-color: #bca895; }
+.wb-library .wb-complete-blend:hover { background: var(--wb-bg); }
+.wb-library .wb-report-preview { width: 100%; margin: 10px 0 14px; }
+.wb-library .wb-blend-image { width: 100%; height: auto !important; aspect-ratio: 16 / 9; }
+[data-theme="dark"] .wb-library .wb-complete-blend { background: #1b1410; color: #f5efe9; border-color: #4f3e34; }
 .wb-library .wb-cuts { margin-bottom: 16px; }
 @media (max-width: 600px) {
   .wb-library-discover { padding: 18px; }
@@ -1885,4 +1890,72 @@
 }
 [data-theme="dark"] .wb[data-profile="domestic"] .wb-nav a[aria-current="page"] span {
   background: #1d352a;
+}
+
+/* Root module portal remember checkbox */
+.wb-module-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 0.85rem;
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.wb-module-remember input {
+  width: 20px;
+  height: 20px;
+}
+
+/* Event planner schedule and interactive checklist */
+.wb-event-schedule {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-bg);
+}
+.wb-event-schedule ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.wb-event-checklist {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wb-event-checklist label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--wb-line);
+  background: var(--wb-surface);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.wb-event-checklist input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.wb-event-checklist li.is-done span {
+  text-decoration: line-through;
+  color: var(--wb-muted);
+}
+[data-theme="dark"] .wb-event-schedule {
+  background: #1b1410;
+  border-color: #3b2e26;
+}
+[data-theme="dark"] .wb-event-checklist label {
+  background: #221a15;
+  border-color: #3b2e26;
 }
