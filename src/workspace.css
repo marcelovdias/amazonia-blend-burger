@@ -1986,3 +1986,49 @@
   border-color: #2a3f35;
   box-shadow: none;
 }
+
+/* High-contrast light typography on dark summary/dock cards + cohesive Casa links */
+.wb[data-profile] .wb-summary {
+  color: #ffffff;
+}
+.wb[data-profile] .wb-summary-title {
+  border-bottom-color: rgba(255, 255, 255, 0.18);
+}
+.wb[data-profile] .wb-summary-title h2,
+.wb[data-profile] .wb-summary-stats dd {
+  color: #ffffff;
+}
+.wb[data-profile] .wb-summary-title i,
+.wb[data-profile] .wb-summary-stats dt,
+.wb[data-profile] .wb-summary-stats dd span,
+.wb[data-profile] .wb-summary-note {
+  color: rgba(255, 255, 255, 0.85);
+}
+.wb[data-profile] .wb-summary-stats > div {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.wb[data-profile="business"] .wb-summary-link {
+  color: #ffd4a3;
+}
+.wb[data-profile="domestic"] .wb-summary-link {
+  color: #a7f3d0;
+}
+.wb[data-profile] .wb-mobile-dock-info strong {
+  color: #ffffff;
+}
+.wb[data-profile] .wb-mobile-dock-info span {
+  color: rgba(255, 255, 255, 0.85);
+}
+.wb[data-profile] .wb-profile-switch button[aria-pressed="true"] small {
+  color: rgba(255, 255, 255, 0.88);
+}
+.wb[data-profile="domestic"] .wb-text,
+.wb[data-profile="domestic"] .wb-flow button,
+.wb[data-profile="domestic"] .wb-source {
+  color: #1e6b4b;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-text,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-flow button,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-source {
+  color: #6fd3a3;
+}
