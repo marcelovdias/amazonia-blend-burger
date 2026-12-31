@@ -308,7 +308,11 @@ export default function CalculatorWorkspace(p: Props) {
   return <div className={`wb no-print ${tab === 'calcular' ? 'has-mobile-dock' : ''}`} data-profile={usageProfile}>
     <a className="wb-skip" href="#workspace-content">Ir para o conteúdo</a>
     <header className="wb-header"><div className="wb-header-inner">
-      <a className="wb-brand" href="#calcular" aria-label="Amazônia Blend Burger, calculadora"><span className="wb-brand-mark"><Icon name="fa-burger" /></span><span>Amazônia Blend <strong>Burger</strong></span></a>
+      <a className="wb-brand" href="#calcular" aria-label={`Amazônia Blend Burger (${isDomestic ? 'Casa' : 'Pro'}), calculadora`}>
+        <span className="wb-brand-mark"><Icon name="fa-burger" /></span>
+        <span>Amazônia Blend <strong>Burger</strong></span>
+        <span className={`wb-env-badge ${isDomestic ? 'is-domestic' : 'is-business'}`}>{isDomestic ? 'Casa' : 'Pro'}</span>
+      </a>
       <button className="wb-header-favorite" onClick={p.onFavorites} aria-label={p.favoritesCount > 0 ? `Abrir favoritos (${p.favoritesCount} salvos)` : 'Abrir favoritos'}>
         <Icon name="fa-bookmark" />
         <span>Favoritos</span>

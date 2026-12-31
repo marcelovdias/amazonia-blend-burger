@@ -1762,3 +1762,127 @@
     margin: 0 auto;
   }
 }
+
+/* Distinct environment color themes: Casa (Amazon Forest) vs Hamburgueria (Ember & Charcoal) */
+.wb,
+.wb-header,
+.wb-summary,
+.wb-mobile-dock,
+.wb-primary {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.wb-env-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-left: 6px;
+  line-height: 1.4;
+}
+.wb-env-badge.is-domestic {
+  background: #2e8b63;
+  color: #fff;
+}
+.wb-env-badge.is-business {
+  background: #d9381e;
+  color: #fff;
+}
+
+/* Doméstico / Casa */
+.wb[data-profile="domestic"] {
+  --wb-bg: #f4f7f4;
+  --wb-line: #d5e2da;
+  --wb-tint: #e3f2ea;
+  background: #f4f7f4;
+}
+.wb[data-profile="domestic"] .wb-header,
+.wb[data-profile="domestic"] .wb-summary,
+.wb[data-profile="domestic"] .wb-mobile-dock {
+  background: #1e3a2f;
+}
+.wb[data-profile="domestic"] .wb-brand-mark,
+.wb[data-profile="domestic"] .wb-primary,
+.wb[data-profile="domestic"] .wb-library .wb-use-blend,
+.wb[data-profile="domestic"] .wb-profile-switch button[aria-pressed="true"],
+.wb[data-profile="domestic"] .wb-categories button[aria-pressed="true"],
+.wb[data-profile="domestic"] .wb-timer-presets button[aria-pressed="true"] {
+  background: #1e6b4b;
+  border-color: #1e6b4b;
+  color: #fff;
+}
+.wb[data-profile="domestic"] .wb-primary:hover,
+.wb[data-profile="domestic"] .wb-library .wb-use-blend:hover {
+  background: #155238;
+  border-color: #155238;
+}
+.wb[data-profile="domestic"] .wb-nav a[aria-current="page"] {
+  color: #1e6b4b;
+}
+.wb[data-profile="domestic"] .wb-nav a[aria-current="page"] span {
+  background: #e3f2ea;
+}
+.wb[data-profile="domestic"] .wb-origin {
+  background: #e3f2ea;
+  color: #155238;
+}
+.wb[data-profile="domestic"] .wb-library-discover {
+  background: #1c3329;
+}
+
+/* Hamburgueria / Pro */
+.wb[data-profile="business"] {
+  --wb-bg: #faf7f2;
+}
+.wb[data-profile="business"] .wb-header,
+.wb[data-profile="business"] .wb-summary,
+.wb[data-profile="business"] .wb-mobile-dock {
+  background: #1c1613;
+}
+.wb[data-profile="business"] .wb-primary,
+.wb[data-profile="business"] .wb-library .wb-use-blend {
+  background: #d9381e;
+  border-color: #d9381e;
+  color: #fff;
+}
+.wb[data-profile="business"] .wb-primary:hover,
+.wb[data-profile="business"] .wb-library .wb-use-blend:hover {
+  background: #a92917;
+  border-color: #a92917;
+}
+
+/* Dark Mode + Doméstico */
+[data-theme="dark"] .wb[data-profile="domestic"] {
+  --wb-bg: #101915;
+  --wb-surface: #18251f;
+  --wb-line: #2a3f35;
+  --wb-tint: #1d352a;
+  background: #101915;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-header,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-summary,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-mobile-dock {
+  background: #13241c;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-primary,
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-profile-switch button[aria-pressed="true"],
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-categories button[aria-pressed="true"],
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-timer-presets button[aria-pressed="true"] {
+  background: #2a8a62;
+  border-color: #2a8a62;
+  color: #fff;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-origin {
+  background: #1d352a;
+  color: #8ee0b8;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-nav a[aria-current="page"] {
+  color: #6fd3a3;
+}
+[data-theme="dark"] .wb[data-profile="domestic"] .wb-nav a[aria-current="page"] span {
+  background: #1d352a;
+}
