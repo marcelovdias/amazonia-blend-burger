@@ -530,36 +530,7 @@ export default function CalculatorWorkspace(p: Props) {
           : <div className="wb-empty"><Icon name="fa-magnifying-glass" /><h2>Nenhum blend encontrado</h2><p>Tente buscar um nome, um corte ou um percentual como 20%.</p><button className="wb-secondary" onClick={() => setSearch('')}>Limpar busca</button></div>)}
       </section>}
 
-      {tab === 'producao' && (isDomestic ? (
-        <div className="wb-layout">
-          <div className="wb-form-column">
-            <section className="wb-section">
-              <div className="wb-section-head">
-                <h2>Lista para o açougue</h2>
-                <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
-              </div>
-              <h3 className="wb-order-recipe">{p.recipe.name}</h3>
-              {ingredientList}
-              <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
-              <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
-              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary><pre>{domesticReport}</pre></details>
-              <div className="wb-production-actions">
-                <button className="wb-primary" onClick={shareDomesticList}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
-                <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
-                <button type="button" className="wb-secondary" onClick={() => void copyOrder(domesticReport)}><Icon name="fa-copy" />Copiar pedido</button>
-              </div>
-            </section>
-            <KitchenMode
-              results={p.results}
-              recipe={p.recipe}
-              usageProfile={usageProfile}
-              onNotify={p.onNotify}
-              defaultOpen
-            />
-          </div>
-          {summary}
-        </div>
-      ) : <>
+      {tab === 'producao' && <>
         <div className="wb-production-switch" role="group" aria-label="Visualização de produção">
           <button className="wb-secondary" aria-pressed={productionView === 'current'} onClick={() => setProductionView('current')}>Pedido atual</button>
           <button className="wb-secondary" aria-pressed={productionView === 'history'} onClick={() => setProductionView('history')}>Histórico</button>
@@ -582,6 +553,15 @@ export default function CalculatorWorkspace(p: Props) {
           });
         }} onNotify={p.onNotify} /> : <div className="wb-layout">
           <div className="wb-form-column">
+            <KitchenMode
+              results={p.results}
+              recipe={p.recipe}
+              usageProfile={usageProfile}
+              butcherInstructions={isDomestic ? undefined : p.butcherInstructions}
+              grillInstructions={isDomestic ? undefined : p.grillInstructions}
+              onNotify={p.onNotify}
+              defaultOpen={isDomestic}
+            />
             <section className="wb-section">
               <div className="wb-section-head">
                 <h2>Pedido {p.productionId}</h2>
@@ -589,23 +569,21 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <h3 className="wb-order-recipe">{p.recipe.name}</h3>
               {ingredientList}
-              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary><p>Para editar as instruções e datas, use os detalhes do preparo abaixo.</p><pre>{businessReport}</pre></details>
+              {isDomestic && <>
+                <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
+                <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
+              </>}
+              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary>{!isDomestic && <p>Para editar as instruções e datas, use os detalhes do preparo abaixo.</p>}<pre>{isDomestic ? domesticReport : businessReport}</pre></details>
               <div className="wb-production-actions">
-                <button type="button" className="wb-primary" onClick={share}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
+                <button type="button" className="wb-primary" onClick={isDomestic ? shareDomesticList : share}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
-                <button type="button" className="wb-secondary" onClick={() => void copyOrder(businessReport)}><Icon name="fa-copy" />Copiar pedido</button>
+                <button type="button" className="wb-secondary" onClick={() => void copyOrder(isDomestic ? domesticReport : businessReport)}><Icon name="fa-copy" />Copiar pedido</button>
+                {!isDomestic && butcherPhone.replace(/\D/g, '').length >= 10 && <button type="button" className="wb-secondary" onClick={sendToButcher}><Icon name="fa-brands fa-whatsapp" />Enviar no WhatsApp</button>}
+                {isDomestic && <button type="button" className="wb-secondary" onClick={() => p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.')}><Icon name="fa-floppy-disk" />Salvar no histórico</button>}
               </div>
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
-            <KitchenMode
-              results={p.results}
-              recipe={p.recipe}
-              usageProfile={usageProfile}
-              butcherInstructions={p.butcherInstructions}
-              grillInstructions={p.grillInstructions}
-              onNotify={p.onNotify}
-            />
-            <section className="wb-section">
+            {!isDomestic && <section className="wb-section">
               <h2 className="wb-form-title">Detalhes do preparo</h2>
               <div className="wb-controls">
                 <div className="wb-field"><label htmlFor="production-date">Data de produção</label><input id="production-date" type="date" value={p.productionDate} onChange={event => p.setProductionDate(event.target.value)} /></div>
@@ -626,8 +604,6 @@ export default function CalculatorWorkspace(p: Props) {
                 <button className="wb-primary" onClick={() => p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.')}>
                   <Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}
                 </button>
-                <button className="wb-secondary" onClick={share}><Icon name="fa-share-nodes" />Compartilhar pedido</button>
-                <button type="button" className="wb-secondary" onClick={sendToButcher}><Icon name="fa-brands fa-whatsapp" />Enviar só ao açougue</button>
                 <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
                 <button type="button" className="wb-secondary" onClick={() => {
                   const csv = buildTechSheetCsv({
@@ -654,13 +630,12 @@ export default function CalculatorWorkspace(p: Props) {
                     void shareReport(csv).then(() => p.onNotify('CSV copiado/compartilhado.'));
                   }
                 }}><Icon name="fa-file-csv" />Exportar CSV</button>
-                <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
               </div>
-            </section>
+            </section>}
           </div>
           {summary}
         </div>}
-      </>)}
+      </>}
 
       {tab === 'mais' && <section className="wb-more" aria-label="Conteúdo e ferramentas">
         <BackupTools onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
