@@ -1491,6 +1491,12 @@
     width: 248px;
     height: 140px;
   }
+  .wb-shelf-arrow {
+    display: none;
+  }
+  .wb-shelf-caption {
+    grid-template-columns: 1fr;
+  }
 }
 
 [data-theme="dark"] .wb-shelf-section {

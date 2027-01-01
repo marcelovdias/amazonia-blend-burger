@@ -18,6 +18,8 @@ export function BlendShelf3D({
   const [activeIndex, setActiveIndex] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const dragStartX = useRef<number | null>(null);
+  const dragStartY = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
 
   if (items.length < 3) return null;
 
@@ -43,15 +45,19 @@ export function BlendShelf3D({
   };
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('button')) return;
     dragStartX.current = event.clientX;
+    dragStartY.current = event.clientY;
+    didSwipeRef.current = false;
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
+    if (dragStartX.current === null || dragStartY.current === null) return;
     const dx = event.clientX - dragStartX.current;
+    const dy = event.clientY - dragStartY.current;
     dragStartX.current = null;
-    if (Math.abs(dx) > 36) {
+    dragStartY.current = null;
+    if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) {
+      didSwipeRef.current = true;
       step(dx < 0 ? 1 : -1);
     }
   };
@@ -97,7 +103,10 @@ export function BlendShelf3D({
             aria-label="Carrossel curvo de blends"
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
-            onPointerCancel={() => { dragStartX.current = null; }}
+            onPointerCancel={() => {
+              dragStartX.current = null;
+              dragStartY.current = null;
+            }}
           >
             <div className="wb-shelf-floor" aria-hidden="true" />
             <div className="wb-shelf-stage">
@@ -127,6 +136,10 @@ export function BlendShelf3D({
                     aria-label={isActive ? `${group.name} (em destaque)` : `Centralizar ${group.name}`}
                     aria-current={isActive ? 'true' : undefined}
                     onClick={() => {
+                      if (didSwipeRef.current) {
+                        didSwipeRef.current = false;
+                        return;
+                      }
                       if (isActive) {
                         onApply(lead);
                       } else {
@@ -135,7 +148,7 @@ export function BlendShelf3D({
                       }
                     }}
                   >
-                    <img src={img.src} alt={img.alt} loading="eager" decoding="async" />
+                    <img src={img.src} alt={img.alt} loading="eager" decoding="async" draggable={false} />
                     {!isActive && (
                       <span className="wb-shelf-card-label">
                         <strong>{group.name}</strong>
@@ -176,7 +189,7 @@ export function BlendShelf3D({
                 </button>
               </div>
               <span className="wb-shelf-counter">
-                {safeIndex + 1} / {items.length} · use as setas ou arraste
+                {safeIndex + 1} / {items.length} · arraste para o lado
               </span>
             </div>
 
