@@ -1,4 +1,4 @@
-# Análise das referências para o Master Blend Burger
+# Análise das referências para o app Amazônia Blend Burger
 
 ## Resultado da consulta
 
