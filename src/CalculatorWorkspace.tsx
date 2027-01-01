@@ -299,6 +299,17 @@ export default function CalculatorWorkspace(p: Props) {
     void shareDomesticList();
   };
 
+  const flowRef = useRef<HTMLOListElement>(null);
+  const highlightTouchedStep = (event: React.TouchEvent<HTMLOListElement>) => {
+    const touch = event.touches[0];
+    if (!touch || !flowRef.current) return;
+    const touched = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.wb-flow button') ?? null;
+    flowRef.current.querySelectorAll('button').forEach(button => button.classList.toggle('is-touch-over', button === touched));
+  };
+  const clearTouchedStep = () => {
+    flowRef.current?.querySelectorAll('button').forEach(button => button.classList.remove('is-touch-over'));
+  };
+
   const summary = <aside className="wb-summary" id="lote-resumo" aria-label={isDomestic ? 'Resumo da compra' : 'Resumo do lote'}>
     <div className="wb-summary-title"><h2>{isDomestic ? 'Resumo da compra' : 'Resumo do lote'}</h2><Icon name="fa-scale-balanced" /></div>
     <dl className="wb-summary-stats">
@@ -345,7 +356,7 @@ export default function CalculatorWorkspace(p: Props) {
       <div className="wb-page-heading"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{tab === 'calcular' ? (isDomestic ? 'Escolha o blend e a quantidade para o seu churrasco ou jantar.' : 'Organize o lote, estime o rendimento e acompanhe os custos.') : tab === 'blends' ? 'Receitas da sua biblioteca, disponíveis sem internet.' : tab === 'producao' ? (isDomestic ? 'Confira a lista do açougue e acompanhe o passo a passo.' : 'Confira as quantidades e combine os detalhes do preparo.') : 'Suas receitas, referências e ferramentas.'}</p></div>{tab === 'calcular' && <button className="wb-secondary wb-new-blend" onClick={p.onEdit}><Icon name="fa-plus" />Criar blend</button>}</div>
       {tab === 'calcular' && <nav className="wb-flow" aria-label="Etapas do planejamento">
         <span>{isDomestic ? 'Para seu encontro' : 'Fluxo da produção'}</span>
-        <ol>
+        <ol ref={flowRef} onTouchStart={highlightTouchedStep} onTouchMove={highlightTouchedStep} onTouchEnd={clearTouchedStep} onTouchCancel={clearTouchedStep}>
           <li><button type="button" onClick={() => go('blends')}>1. Blend</button></li>
           <li><button type="button" onClick={() => { const input = document.getElementById('batch-units'); input?.scrollIntoView({ block: 'center' }); input?.focus(); }}>2. Quantidade</button></li>
           <li><button type="button" onClick={() => openPlanning('sandwich-costs')}>3. {isDomestic ? 'Gastos' : 'Custos'}</button></li>
