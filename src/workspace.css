@@ -771,6 +771,11 @@
   .wb-mobile-dock { display: none; }
 }
 
+/* Uma unica chamada para o preparo: onde o dock existe, ele e o CTA do Resumo */
+@media (max-width: 1099px) and (min-height: 481px) {
+  .wb.has-mobile-dock .wb-summary .wb-primary { display: none; }
+}
+
 /* Step 3: Compact Blends library, Production actions, and History delete */
 .wb-history-order-actions {
   display: flex;

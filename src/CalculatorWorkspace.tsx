@@ -576,22 +576,39 @@ export default function CalculatorWorkspace(p: Props) {
               defaultOpen={isDomestic}
             />
             <section className="wb-section">
+              <h2 className="wb-form-title">Detalhes do preparo</h2>
+              <div className="wb-controls">
+                {!isDomestic && <>
+                  <div className="wb-field"><label htmlFor="production-date">Data de produção</label><input id="production-date" type="date" value={p.productionDate} onChange={event => p.setProductionDate(event.target.value)} /></div>
+                  <div className="wb-field"><label htmlFor="pickup-date">Data e hora da retirada</label><input id="pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
+                  <div className="wb-field"><label htmlFor="order-responsible">Responsável pela produção</label><input id="order-responsible" type="text" placeholder="Ex.: nome do açougueiro ou chef" value={p.responsible} onChange={event => p.setResponsible(event.target.value)} /></div>
+                  <div className="wb-field"><label htmlFor="order-shift">Turno</label><select id="order-shift" value={p.shift} onChange={event => p.setShift(event.target.value)}>
+                    <option value="Manhã">Manhã</option>
+                    <option value="Tarde">Tarde</option>
+                    <option value="Noite">Noite</option>
+                    <option value="Integral">Integral</option>
+                  </select></div>
+                  <div className="wb-field"><label htmlFor="order-shelf-life">Prazo refrigerado definido pela operação (dias, opcional)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /><small>Informe apenas prazo validado para as condições e normas aplicáveis; o app não garante a validade.</small></div>
+                  <div className="wb-field"><label htmlFor="butcher-phone">WhatsApp do açougueiro (opcional, com DDD)</label><input id="butcher-phone" type="tel" inputMode="tel" placeholder="Ex.: 92999998888" value={butcherPhone} onChange={event => setButcherPhone(event.target.value)} /><small>Se preenchido, o botão de envio do pedido abre direto a conversa com o açougueiro.</small></div>
+                </>}
+                {isDomestic && <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>}
+              </div>
+              <div className="wb-field"><label htmlFor="butcher-notes">{isDomestic ? 'Instruções para o açougueiro (opcional)' : 'Instruções para o açougueiro'}</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
+              {!isDomestic && <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>}
+            </section>
+            <section className="wb-section">
               <div className="wb-section-head">
                 <h2>Pedido {p.productionId}</h2>
                 <button className="wb-text" onClick={p.onNewId} aria-label="Gerar novo identificador do pedido"><Icon name="fa-rotate" />Novo ID</button>
               </div>
               <h3 className="wb-order-recipe">{p.recipe.name}</h3>
               {ingredientList}
-              {isDomestic && <>
-                <div className="wb-field"><label htmlFor="domestic-pickup-date">Data e hora da retirada (opcional)</label><input id="domestic-pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
-                <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
-              </>}
-              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary>{!isDomestic && <p>Para editar as instruções e datas, use os detalhes do preparo abaixo.</p>}<pre>{isDomestic ? domesticReport : businessReport}</pre></details>
+              <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary><p>Datas e instruções vêm dos detalhes do preparo, acima.</p><pre>{isDomestic ? domesticReport : businessReport}</pre></details>
               <div className="wb-production-actions wb-order-actions">
                 <button type="button" className="wb-primary" onClick={() => void sendOrder()}><Icon name={hasButcherPhone ? 'fa-brands fa-whatsapp' : 'fa-share-nodes'} />{hasButcherPhone ? 'Enviar no WhatsApp' : 'Enviar ao açougue'}</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
                 <button type="button" className="wb-secondary" onClick={() => void copyOrder(orderReport)}><Icon name="fa-copy" />Copiar pedido</button>
-                <button type="button" className="wb-secondary" onClick={saveOrder}><Icon name="fa-floppy-disk" />{isDomestic ? 'Salvar no histórico' : (savedOrder ? 'Salvar alterações' : 'Salvar pedido')}</button>
+                <button type="button" className="wb-secondary" onClick={saveOrder}><Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}</button>
                 {!isDomestic && <>
                   <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
                   <button type="button" className="wb-secondary" onClick={exportCsv}><Icon name="fa-file-csv" />Exportar CSV</button>
@@ -599,24 +616,6 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
-            {!isDomestic && <section className="wb-section">
-              <h2 className="wb-form-title">Detalhes do preparo</h2>
-              <div className="wb-controls">
-                <div className="wb-field"><label htmlFor="production-date">Data de produção</label><input id="production-date" type="date" value={p.productionDate} onChange={event => p.setProductionDate(event.target.value)} /></div>
-                <div className="wb-field"><label htmlFor="pickup-date">Data e hora da retirada</label><input id="pickup-date" type="datetime-local" value={p.pickupTime} onChange={event => p.setPickupTime(event.target.value)} /></div>
-                <div className="wb-field"><label htmlFor="order-responsible">Responsável pela produção</label><input id="order-responsible" type="text" placeholder="Ex.: nome do açougueiro ou chef" value={p.responsible} onChange={event => p.setResponsible(event.target.value)} /></div>
-                <div className="wb-field"><label htmlFor="order-shift">Turno</label><select id="order-shift" value={p.shift} onChange={event => p.setShift(event.target.value)}>
-                  <option value="Manhã">Manhã</option>
-                  <option value="Tarde">Tarde</option>
-                  <option value="Noite">Noite</option>
-                  <option value="Integral">Integral</option>
-                </select></div>
-                <div className="wb-field"><label htmlFor="order-shelf-life">Prazo refrigerado definido pela operação (dias, opcional)</label><input id="order-shelf-life" type="number" inputMode="numeric" min="0" max="30" value={p.shelfLifeDays} onChange={event => p.setShelfLifeDays(event.target.value)} /><small>Informe apenas prazo validado para as condições e normas aplicáveis; o app não garante a validade.</small></div>
-                <div className="wb-field"><label htmlFor="butcher-phone">WhatsApp do açougueiro (opcional, com DDD)</label><input id="butcher-phone" type="tel" inputMode="tel" placeholder="Ex.: 92999998888" value={butcherPhone} onChange={event => setButcherPhone(event.target.value)} /><small>Se preenchido, o botão abaixo abre direto a conversa com o pedido pronto.</small></div>
-              </div>
-              <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
-              <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>
-            </section>}
           </div>
           {summary}
         </div>}
