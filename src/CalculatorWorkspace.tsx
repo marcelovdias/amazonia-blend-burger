@@ -344,8 +344,15 @@ export default function CalculatorWorkspace(p: Props) {
       <a className="wb-brand" href="#calcular" aria-label={`Amazônia Blend Burger (${isDomestic ? 'Casa' : 'Pro'}), calculadora`}>
         <span className="wb-brand-mark"><Icon name="fa-burger" /></span>
         <span>Amazônia Blend <strong>Burger</strong></span>
-        <span className={`wb-env-badge ${isDomestic ? 'is-domestic' : 'is-business'}`}>{isDomestic ? 'Casa' : 'Pro'}</span>
       </a>
+      <div className="wb-profile-switch" role="group" aria-label="Cenário de uso">
+        <button type="button" aria-pressed={isDomestic} onClick={() => selectProfile('domestic')}>
+          <Icon name="fa-house" /><span><strong>Doméstico</strong><small>Para reunir pessoas</small></span>
+        </button>
+        <button type="button" aria-pressed={!isDomestic} onClick={() => selectProfile('business')}>
+          <Icon name="fa-store" /><span><strong>Hamburgueria</strong><small>Para produzir e vender</small></span>
+        </button>
+      </div>
       <button className="wb-header-favorite" onClick={p.onFavorites} aria-label={p.favoritesCount > 0 ? `Abrir favoritos (${p.favoritesCount} salvos)` : 'Abrir favoritos'}>
         <Icon name="fa-bookmark" />
         <span>Favoritos</span>
@@ -373,14 +380,6 @@ export default function CalculatorWorkspace(p: Props) {
 
       {tab === 'calcular' && <div className="wb-layout">
         <div className="wb-form-column">
-          <div className="wb-profile-switch" role="group" aria-label="Perfil de uso">
-            <button type="button" aria-pressed={usageProfile === 'domestic'} onClick={() => selectProfile('domestic')}>
-              <Icon name="fa-house" /><span><strong>Doméstico</strong><small>Para reunir pessoas</small></span>
-            </button>
-            <button type="button" aria-pressed={usageProfile === 'business'} onClick={() => selectProfile('business')}>
-              <Icon name="fa-store" /><span><strong>Hamburgueria</strong><small>Para produzir e vender</small></span>
-            </button>
-          </div>
           {!isDomestic && (
             <section className="wb-profile-intro" aria-label="Ferramentas para hamburgueria">
               <div className="wb-profile-intro-head">

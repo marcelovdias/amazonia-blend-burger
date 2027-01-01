@@ -24,7 +24,7 @@
 .wb-skip { position: fixed; left: 16px; top: -100px; padding: 12px; background: white; z-index: 300; }
 .wb-skip:focus { top: 10px; }
 .wb-header { background: #fff; border-bottom: 1px solid var(--wb-line); padding-top: env(safe-area-inset-top, 0px); }
-.wb-header-inner { max-width: 1160px; margin: auto; min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 28px; }
+.wb-header-inner { max-width: 1160px; margin: auto; min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 28px; }
 .wb-brand { display: flex; align-items: center; gap: 10px; font-size: 1rem; letter-spacing: -0.025em; font-weight: 500; text-decoration: none; min-height: 48px; }
 .wb-brand strong { font-weight: 700; }
 .wb-brand-mark { background: var(--wb-accent); color: #fff; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; font-size: 20px; }
@@ -1148,37 +1148,41 @@
 @media (max-width: 520px) { .wb-supply-editor-row { grid-template-columns: minmax(0, 1fr) minmax(100px, .8fr); } .wb-supply-editor-row button { grid-column: 1 / -1; } }
 .wb-library-disclaimer { display: block; margin-top: 6px; font-size: 0.75rem; color: var(--wb-muted); }
 
-/* Usage profile switcher (Doméstico vs Hamburgueria) */
+/* Usage profile switcher (Doméstico vs Hamburgueria) — vive no header */
 .wb-profile-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
-  border: 1px solid var(--wb-line);
-  border-radius: 12px;
-  background: var(--wb-surface);
+  border: 1px solid rgba(255, 255, 255, .26);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
 }
 .wb-profile-switch button {
-  min-height: 48px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 9px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--wb-muted);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .84);
   background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background .15s ease, color .15s ease;
 }
-.wb-profile-switch button[aria-pressed="true"] {
-  background: #2C1E16;
-  color: #fff;
-}
-.wb-profile-switch button { text-align: left; padding: 10px 8px; }
-.wb-profile-switch button > i { font-size: 1.1rem; }
+.wb-profile-switch button > i { font-size: .95rem; }
+.wb-profile-switch button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.wb-profile-switch button[aria-pressed="true"] { background: #fff; color: #2C1E16; }
 .wb-profile-switch button span { display: grid; gap: 2px; }
-.wb-profile-switch button small { font-size: .7rem; font-weight: 400; line-height: 1.25; }
+.wb-profile-switch button small { font-size: .7rem; font-weight: 400; line-height: 1.25; opacity: .75; }
+@media (min-width: 840px) { .wb-profile-switch { min-width: 300px; } }
+@media (max-width: 839px) {
+  .wb-profile-switch { order: 3; flex-basis: 100%; max-width: 420px; }
+  .wb-profile-switch button { min-height: 38px; padding: 4px 10px; font-size: .78rem; }
+  .wb-profile-switch button small { display: none; }
+}
 .wb-profile-intro { display: grid; gap: 14px; padding: 20px; border: 1px solid #c5d8c3; border-radius: 12px; background: #edf6eb; color: #203e2c; }
 .wb-profile-intro-head { display: flex; align-items: flex-start; gap: 14px; }
 .wb-profile-intro-icon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 10px; background: #d8ebd5; color: #285d39; font-size: 1.15rem; }
@@ -1216,14 +1220,6 @@
   .wb-summary {
     position: static;
   }
-}
-[data-theme="dark"] .wb-profile-switch {
-  background: #221a15;
-  border-color: #3b2e26;
-}
-[data-theme="dark"] .wb-profile-switch button[aria-pressed="true"] {
-  background: #d9381e;
-  color: #fff;
 }
 
 /* Backup actions and text-paste sync */
@@ -1794,27 +1790,6 @@
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-.wb-env-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-left: 6px;
-  line-height: 1.4;
-}
-.wb-env-badge.is-domestic {
-  background: #2e8b63;
-  color: #fff;
-}
-.wb-env-badge.is-business {
-  background: #d9381e;
-  color: #fff;
-}
-
 /* Doméstico / Casa */
 .wb[data-profile="domestic"] {
   --wb-bg: #f4f7f4;
@@ -1830,7 +1805,6 @@
 .wb[data-profile="domestic"] .wb-brand-mark,
 .wb[data-profile="domestic"] .wb-primary,
 .wb[data-profile="domestic"] .wb-library .wb-use-blend,
-.wb[data-profile="domestic"] .wb-profile-switch button[aria-pressed="true"],
 .wb[data-profile="domestic"] .wb-categories button[aria-pressed="true"],
 .wb[data-profile="domestic"] .wb-timer-presets button[aria-pressed="true"] {
   background: #1e6b4b;
@@ -1891,7 +1865,6 @@
   background: #13241c;
 }
 [data-theme="dark"] .wb[data-profile="domestic"] .wb-primary,
-[data-theme="dark"] .wb[data-profile="domestic"] .wb-profile-switch button[aria-pressed="true"],
 [data-theme="dark"] .wb[data-profile="domestic"] .wb-categories button[aria-pressed="true"],
 [data-theme="dark"] .wb[data-profile="domestic"] .wb-timer-presets button[aria-pressed="true"] {
   background: #2a8a62;
@@ -2035,9 +2008,6 @@
 }
 .wb[data-profile] .wb-mobile-dock-info span {
   color: rgba(255, 255, 255, 0.85);
-}
-.wb[data-profile] .wb-profile-switch button[aria-pressed="true"] small {
-  color: rgba(255, 255, 255, 0.88);
 }
 .wb[data-profile="domestic"] .wb-text,
 .wb[data-profile="domestic"] .wb-flow button,
