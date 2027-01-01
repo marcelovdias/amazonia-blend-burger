@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Amazônia Blend Burger</string>
     <string name="title_activity_main">Amazônia Blend Burger</string>
-    <string name="package_name">com.masterblendburger.app</string>
-    <string name="custom_url_scheme">com.masterblendburger.app</string>
+    <string name="package_name">com.amazoniablendburger.app</string>
+    <string name="custom_url_scheme">com.amazoniablendburger.app</string>
 </resources>
 

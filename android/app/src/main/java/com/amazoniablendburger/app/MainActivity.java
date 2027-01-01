@@ -1,4 +1,4 @@
-package com.masterblendburger.app;
+package com.amazoniablendburger.app;
 
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;

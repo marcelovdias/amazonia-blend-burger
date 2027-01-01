@@ -1,4 +1,4 @@
-package com.masterblendburger.app;
+package com.amazoniablendburger.app;
 
 import android.content.Context;
 import android.print.PrintAttributes;

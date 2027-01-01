@@ -1,6 +1,6 @@
 # Amazônia Blend Burger — Android
 
-Projeto Capacitor 8, identificador `com.masterblendburger.app`, versão 1.1.0 (código 2), Android 7+ e SDK de destino 36. O identificador deve ser mantido após a primeira publicação.
+Projeto Capacitor 8, identificador `com.amazoniablendburger.app`, versão 1.1.0 (código 2), Android 7+ e SDK de destino 36. O identificador deve ser mantido após a primeira publicação.
 
 ## Gerar os arquivos
 

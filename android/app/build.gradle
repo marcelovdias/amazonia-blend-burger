@@ -5,10 +5,10 @@ def keyFile = rootProject.file('keystore.properties')
 if (keyFile.exists()) keyFile.withInputStream { keyProperties.load(it) }
 
 android {
-    namespace = "com.masterblendburger.app"
+    namespace = "com.amazoniablendburger.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.masterblendburger.app"
+        applicationId "com.amazoniablendburger.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 3

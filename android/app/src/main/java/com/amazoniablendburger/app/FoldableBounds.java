@@ -1,4 +1,4 @@
-package com.masterblendburger.app;
+package com.amazoniablendburger.app;
 
 /** Chooses an unobstructed pane; coordinates are relative to the content view. */
 final class FoldableBounds {
