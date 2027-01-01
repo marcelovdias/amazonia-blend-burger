@@ -100,6 +100,10 @@ const App: React.FC = () => {
   const [showRecipes, setShowRecipes] = useState(false);
   const [showCosts, setShowCosts] = useState(false);
   const [meatPrices, setMeatPrices] = useState(() => readStored('burger-master-prices', DEFAULT_MEAT_PRICES) ?? DEFAULT_MEAT_PRICES);
+  const [domesticPrices, setDomesticPrices] = useState<Record<string, number>>(() => {
+    const saved = readStored<Record<string, number> | null>('burger-master-domestic-prices-v1', null);
+    return saved && typeof saved === 'object' ? saved : meatPrices;
+  });
   const [sellingPrice, setSellingPrice] = useState<number>(() => { const value = readStored('burger-master-selling-price', 35); return Number.isFinite(value) && value >= 0 ? value : 35; });
 
 
@@ -189,9 +193,10 @@ const App: React.FC = () => {
     writeStored('burger-master-recipe', recipe);
     writeStored('burger-master-units', targetUnits);
     writeStored('burger-master-prices', meatPrices);
+    writeStored('burger-master-domestic-prices-v1', domesticPrices);
     writeStored('burger-master-selling-price', sellingPrice);
     writeStored('burger-master-favorites', favorites);
-  }, [recipe, targetUnits, meatPrices, sellingPrice, favorites]);
+  }, [recipe, targetUnits, meatPrices, domesticPrices, sellingPrice, favorites]);
 
   const handleSaveFavorite = () => {
     const exists = favorites.some(f => areRecipesEqual(f, recipe));
@@ -248,6 +253,12 @@ const App: React.FC = () => {
   const costResults = useMemo(
     () => calculateProductionCosts(results, meatPrices, sellingPrice, yieldSettings.laborPerKg, recipe.fatSource),
     [results, meatPrices, sellingPrice, yieldSettings.laborPerKg, recipe.fatSource],
+  );
+
+  // Modo Casa: custo só da carne, com preços próprios, sem mão de obra nem preço de venda.
+  const domesticCosts = useMemo(
+    () => calculateProductionCosts(nominalResults, domesticPrices, 0, 0, recipe.fatSource),
+    [nominalResults, domesticPrices, recipe.fatSource],
   );
 
   const saveCurrentOrder = () => {
@@ -570,7 +581,7 @@ const App: React.FC = () => {
 
       <CalculatorWorkspace
         recipe={recipe} setRecipe={setRecipe} units={targetUnits} setUnits={setTargetUnits}
-        results={results} nominalWeight={nominalResults.total} yieldSettings={yieldSettings} setYieldSettings={setYieldSettings} costs={costResults} favorite={isCurrentFavorite} favoritesCount={favorites.length} favorites={favorites} darkMode={darkMode} onToggleDarkMode={() => setDarkMode(prev => !prev)}
+        results={results} nominalWeight={nominalResults.total} yieldSettings={yieldSettings} setYieldSettings={setYieldSettings} costs={costResults} domesticCosts={domesticCosts} domesticPrices={domesticPrices} onDomesticPrice={(key, value) => setDomesticPrices(prev => ({ ...prev, [key]: value }))} favorite={isCurrentFavorite} favoritesCount={favorites.length} favorites={favorites} darkMode={darkMode} onToggleDarkMode={() => setDarkMode(prev => !prev)}
         onFavorite={toggleFavorite} onFavorites={() => setShowFavorites(true)}
         onEdit={() => setShowEditor(true)} onCosts={() => setShowCosts(true)}
         onApply={applySuggestion} onGuide={() => setShowGuide(true)}

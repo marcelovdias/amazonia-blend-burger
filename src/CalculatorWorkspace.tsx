@@ -27,6 +27,7 @@ type Props = {
   recipe: Recipe; setRecipe: React.Dispatch<React.SetStateAction<Recipe>>;
   units: number; setUnits: React.Dispatch<React.SetStateAction<number>>;
   results: CalculationResult; costs: ProductionCosts;
+  domesticCosts: ProductionCosts; domesticPrices: Record<string, number>; onDomesticPrice(key: string, value: number): void;
   nominalWeight: number; yieldSettings: YieldSettings; setYieldSettings(value: YieldSettings): void;
   
   favorite: boolean; favoritesCount: number; favorites: Recipe[]; darkMode: boolean; onToggleDarkMode(): void; onFavorite(): void; onFavorites(): void; onEdit(): void; onCosts(): void;
@@ -445,7 +446,30 @@ export default function CalculatorWorkspace(p: Props) {
             <YieldControls key="yield" value={p.yieldSettings} unitWeight={p.recipe.unitWeight} onChange={p.setYieldSettings} />,
             <EventPlanner key="event" unitWeight={p.recipe.unitWeight} onNotify={p.onNotify} onApply={(count, discs) => { p.setUnits(count); setDiscsPerSandwich(discs); p.onNotify('Quantidade e discos por lanche aplicados ao lote.'); }} />,
           ]}
-          <SupplyTools costs={p.costs} usageProfile={usageProfile} units={p.units} results={p.results}
+          {isDomestic && <details id="domestic-prices" className="wb-section wb-planning" open>
+            <summary>Preços das carnes (modo Casa)</summary>
+            <p>Custo só da carne, sem mão de obra, margem ou taxas. Estes preços são exclusivos do modo Casa e não alteram os da Hamburgueria.</p>
+            <div className="wb-controls">
+              {p.domesticCosts.items.map(item => (
+                <div className="wb-field" key={item.key}>
+                  <label htmlFor={`domestic-price-${item.key}`}>{item.label} (R$/kg)</label>
+                  <input
+                    id={`domestic-price-${item.key}`}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={p.domesticPrices[item.key] ? String(p.domesticPrices[item.key]) : ''}
+                    onChange={event => p.onDomesticPrice(item.key, Math.max(0, Number(event.target.value) || 0))}
+                  />
+                  <small>{weight(item.grams)} no lote · {item.pricePerKg === null ? 'sem preço' : money((item.pricePerKg ?? 0) * item.grams / 1000)}</small>
+                </div>
+              ))}
+            </div>
+            <p className="wb-summary-note">Carne: {money(p.domesticCosts.perUnit)} por disco · {money(p.domesticCosts.total)} no lote{p.domesticCosts.missing.length ? ` · sem preço em ${p.domesticCosts.missing.join(', ')}` : ''}.</p>
+          </details>}
+          <SupplyTools costs={isDomestic ? p.domesticCosts : p.costs} usageProfile={usageProfile} units={p.units} results={p.results}
             recipe={p.recipe} setRecipe={p.setRecipe} discsPerSandwich={discsPerSandwich} setDiscsPerSandwich={setDiscsPerSandwich} onNotify={p.onNotify} onRequestConfirm={p.onRequestConfirm} />
         </div>
         {summary}
