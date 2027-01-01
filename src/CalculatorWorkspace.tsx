@@ -243,14 +243,6 @@ export default function CalculatorWorkspace(p: Props) {
   const businessReport = `AMAZÔNIA BLEND BURGER\nPedido ${p.productionId}\nBlend: ${p.recipe.name}\n${p.units} discos de ${p.recipe.unitWeight} g\nPeso nominal: ${weight(p.nominalWeight)}\nCompra estimada: ${weight(p.results.total)}\nPerda: ${p.yieldSettings.lossPercent}% · Sobrepeso: ${p.yieldSettings.extraPercent}%\n\n${ingredients.map(item => `${item.name}: ${weight(item.weight)}`).join('\n')}\n\nProdução: ${p.productionDate || '—'}\nRetirada: ${p.pickupTime.replace('T', ' ') || '—'}\nResponsável: ${p.responsible || '—'}\nTurno: ${p.shift || '—'}\nPrazo refrigerado informado: ${p.shelfLifeDays ? `${p.shelfLifeDays} dias` : 'não informado'} (confira as condições e normas aplicáveis)\nAçougueiro: ${p.butcherInstructions || '—'}\nChapeiro: ${p.grillInstructions || '—'}`;
   const domesticReport = formatButcherReport({ recipeName: p.recipe.name, units: p.units, unitWeight: p.recipe.unitWeight,
     totalWeight: p.results.total, ingredients, grindMethod: p.recipe.grindMethod, pickupTime: p.pickupTime, instructions: p.butcherInstructions });
-  const share = async () => {
-    try {
-      const result = await shareReport(businessReport);
-      if (result === 'copied') p.onNotify('Relatório copiado para a área de transferência.');
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
-    }
-  };
   const copyOrder = async (text: string) => {
     try { await copyText(text); p.onNotify('Pedido copiado para a área de transferência.'); }
     catch { p.onNotify('Não foi possível copiar o pedido neste dispositivo.'); }
@@ -280,24 +272,50 @@ export default function CalculatorWorkspace(p: Props) {
     </li>)}</ul>
   </>;
 
-  const shareDomesticList = async () => {
-    try {
-      const result = await shareReport(domesticReport);
-      p.onNotify(result === 'shared' ? 'Lista pronta para compartilhar.' : 'Lista copiada para a área de transferência.');
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Tente copiar a lista.');
-    }
-  };
-  const sendToButcher = () => {
-    const digits = butcherPhone.replace(/\D/g, '');
-    if (digits.length >= 10) {
+  const hasButcherPhone = butcherPhone.replace(/\D/g, '').length >= 10;
+  const orderReport = isDomestic ? domesticReport : businessReport;
+  const sendOrder = async () => {
+    if (hasButcherPhone) {
+      const digits = butcherPhone.replace(/\D/g, '');
       const phone = digits.startsWith('55') ? digits : `55${digits}`;
-      const url = `https://wa.me/${phone}?text=${encodeURIComponent(domesticReport)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      p.onNotify('Abrindo WhatsApp do açougueiro com o pedido.');
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(orderReport)}`, '_blank', 'noopener,noreferrer');
+      p.onNotify('Abrindo o WhatsApp do açougueiro com o pedido.');
       return;
     }
-    void shareDomesticList();
+    try {
+      const result = await shareReport(orderReport);
+      p.onNotify(result === 'shared' ? 'Pedido pronto para compartilhar.' : 'Pedido copiado para a área de transferência.');
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) p.onNotify('Não foi possível compartilhar. Use "Copiar pedido".');
+    }
+  };
+  const saveOrder = () => {
+    p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.');
+  };
+  const exportCsv = () => {
+    const csv = buildTechSheetCsv({
+      recipeName: p.recipe.name,
+      productionId: p.productionId,
+      units: p.units,
+      unitWeight: p.recipe.unitWeight,
+      totalWeight: p.results.total,
+      productionDate: p.productionDate,
+      responsible: p.responsible,
+      shift: p.shift,
+      costs: p.costs,
+      ingredients,
+    });
+    try {
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ficha-tecnica-${p.productionId}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      p.onNotify('Ficha técnica exportada em CSV.');
+    } catch {
+      void shareReport(csv).then(() => p.onNotify('CSV copiado/compartilhado.'));
+    }
   };
 
   const flowRef = useRef<HTMLOListElement>(null);
@@ -327,15 +345,10 @@ export default function CalculatorWorkspace(p: Props) {
     <p className="wb-summary-note">{isDomestic
       ? 'Quantidade total do blend. Consulte a lista de compras para descontar o estoque informado.'
       : `Necessidade calculada com perda de ${number(p.yieldSettings.lossPercent, 2)}% e sobrepeso de ${number(p.yieldSettings.extraPercent, 2)}%. A lista de compras desconta o estoque informado. Custos com os preços cadastrados.`}</p>
-    <button className="wb-primary" onClick={() => {
-      if (tab === 'producao') {
-        if (isDomestic) void shareDomesticList();
-        else p.onPrint();
-      } else {
-        setProductionView('current');
-        go('producao');
-      }
-    }}><Icon name={tab === 'producao' ? (isDomestic ? 'fa-share-nodes' : 'fa-print') : 'fa-arrow-right'} />{tab === 'producao' ? (isDomestic ? 'Compartilhar lista' : 'Imprimir ou salvar PDF') : (isDomestic ? 'Ir para o preparo' : 'Preparar pedido')}</button>
+    {tab !== 'producao' && <button className="wb-primary" onClick={() => {
+      setProductionView('current');
+      go('producao');
+    }}><Icon name="fa-arrow-right" />{isDomestic ? 'Ir para o preparo' : 'Preparar pedido'}</button>}
     {!isDomestic && <button className="wb-summary-link" onClick={p.onCosts}>Revisar preços e custos <Icon name="fa-arrow-up-right-from-square" /></button>}
   </aside>;
 
@@ -574,12 +587,15 @@ export default function CalculatorWorkspace(p: Props) {
                 <div className="wb-field"><label htmlFor="domestic-butcher-notes">Instruções para o açougueiro (opcional)</label><textarea id="domestic-butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               </>}
               <details className="wb-report-preview"><summary>Prévia do pedido para o açougue</summary>{!isDomestic && <p>Para editar as instruções e datas, use os detalhes do preparo abaixo.</p>}<pre>{isDomestic ? domesticReport : businessReport}</pre></details>
-              <div className="wb-production-actions">
-                <button type="button" className="wb-primary" onClick={isDomestic ? shareDomesticList : share}><Icon name="fa-share-nodes" />Enviar ao açougue</button>
+              <div className="wb-production-actions wb-order-actions">
+                <button type="button" className="wb-primary" onClick={() => void sendOrder()}><Icon name={hasButcherPhone ? 'fa-brands fa-whatsapp' : 'fa-share-nodes'} />{hasButcherPhone ? 'Enviar no WhatsApp' : 'Enviar ao açougue'}</button>
                 <button type="button" className="wb-secondary" onClick={p.onPrint}><Icon name="fa-print" />Imprimir / PDF</button>
-                <button type="button" className="wb-secondary" onClick={() => void copyOrder(isDomestic ? domesticReport : businessReport)}><Icon name="fa-copy" />Copiar pedido</button>
-                {!isDomestic && butcherPhone.replace(/\D/g, '').length >= 10 && <button type="button" className="wb-secondary" onClick={sendToButcher}><Icon name="fa-brands fa-whatsapp" />Enviar no WhatsApp</button>}
-                {isDomestic && <button type="button" className="wb-secondary" onClick={() => p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.')}><Icon name="fa-floppy-disk" />Salvar no histórico</button>}
+                <button type="button" className="wb-secondary" onClick={() => void copyOrder(orderReport)}><Icon name="fa-copy" />Copiar pedido</button>
+                <button type="button" className="wb-secondary" onClick={saveOrder}><Icon name="fa-floppy-disk" />{isDomestic ? 'Salvar no histórico' : (savedOrder ? 'Salvar alterações' : 'Salvar pedido')}</button>
+                {!isDomestic && <>
+                  <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
+                  <button type="button" className="wb-secondary" onClick={exportCsv}><Icon name="fa-file-csv" />Exportar CSV</button>
+                </>}
               </div>
               <button className="wb-text" onClick={() => go('calcular')}><Icon name="fa-arrow-left" />Ajustar lote</button>
             </section>
@@ -600,37 +616,6 @@ export default function CalculatorWorkspace(p: Props) {
               </div>
               <div className="wb-field"><label htmlFor="butcher-notes">Instruções para o açougueiro</label><textarea id="butcher-notes" rows={3} placeholder="Ex.: moer a gordura separadamente…" value={p.butcherInstructions} onChange={event => p.setButcherInstructions(event.target.value)} /></div>
               <div className="wb-field"><label htmlFor="grill-notes">Instruções para o chapeiro</label><textarea id="grill-notes" rows={3} placeholder="Ex.: peso e formato de cada hambúrguer…" value={p.grillInstructions} onChange={event => p.setGrillInstructions(event.target.value)} /></div>
-              <div className="wb-production-actions">
-                <button className="wb-primary" onClick={() => p.onNotify(p.onSaveOrder() ? 'Pedido salvo no histórico.' : 'Não foi possível salvar o pedido neste dispositivo.')}>
-                  <Icon name="fa-floppy-disk" />{savedOrder ? 'Salvar alterações' : 'Salvar pedido'}
-                </button>
-                <button type="button" className="wb-secondary" onClick={() => setShowBatchLabel(true)}><Icon name="fa-tag" />Etiqueta de lote</button>
-                <button type="button" className="wb-secondary" onClick={() => {
-                  const csv = buildTechSheetCsv({
-                    recipeName: p.recipe.name,
-                    productionId: p.productionId,
-                    units: p.units,
-                    unitWeight: p.recipe.unitWeight,
-                    totalWeight: p.results.total,
-                    productionDate: p.productionDate,
-                    responsible: p.responsible,
-                    shift: p.shift,
-                    costs: p.costs,
-                    ingredients,
-                  });
-                  try {
-                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `ficha-tecnica-${p.productionId}.csv`;
-                    link.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                    p.onNotify('Ficha técnica exportada em CSV.');
-                  } catch {
-                    void shareReport(csv).then(() => p.onNotify('CSV copiado/compartilhado.'));
-                  }
-                }}><Icon name="fa-file-csv" />Exportar CSV</button>
-              </div>
             </section>}
           </div>
           {summary}

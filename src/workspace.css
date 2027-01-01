@@ -143,6 +143,10 @@
 .wb-production-switch { margin-bottom: 20px; }
 .wb-production-switch button[aria-pressed=true] { background: var(--wb-accent); border-color: var(--wb-accent); color: white; }
 .wb-production-actions .wb-primary { width: auto; }
+/* Painel de acoes do pedido: duas colunas; o botao impar ocupa a linha inteira */
+.wb-order-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.wb-order-actions > button, .wb-order-actions .wb-primary { width: 100%; }
+.wb-order-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .wb-history-list { margin-top: 14px; display: grid; gap: 12px; }
 .wb-history-order { min-width: 0; border: 1px solid var(--wb-line); padding: 16px; border-radius: 8px; overflow-wrap: anywhere; }
 .wb-history-order-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
