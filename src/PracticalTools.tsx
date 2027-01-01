@@ -243,15 +243,16 @@ export function KitchenMode({
         <div className="wb-timer-display" role="timer" aria-live="off">{formatTimer(timerSeconds)}</div>
         <div className="wb-timer-presets" role="group" aria-label="Presets de tempo">
           {([
-            [90, 'Smash (1m30)'],
-            [180, 'Médio (3m00)'],
-            [120, 'Descanso (2m00)'],
-          ] as const).map(([secs, label]) => (
+            [90, 'Smash', '1m30'],
+            [180, 'Médio', '3m00'],
+            [120, 'Descanso', '2m00'],
+          ] as const).map(([secs, label, time]) => (
             <button
               key={secs}
               type="button"
               className="wb-secondary"
               aria-pressed={timerPreset === secs}
+              aria-label={`${label} (${time})`}
               onClick={() => {
                 hapticTick('light');
                 setTimerRunning(false);
@@ -259,7 +260,7 @@ export function KitchenMode({
                 setTimerSeconds(secs);
               }}
             >
-              {label}
+              <strong>{label}</strong><small>{time}</small>
             </button>
           ))}
         </div>
